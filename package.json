@@ -8,6 +8,7 @@
   "bin": {
     "deslop-please-ts": "bin/deslop.ts"
   },
+  "license": "MIT",
   "private": true,
   "packageManager": "bun@1.4.5",
   "scripts": {
