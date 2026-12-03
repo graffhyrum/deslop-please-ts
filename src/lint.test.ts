@@ -6,14 +6,12 @@ import {
   runLints,
   type Check,
 } from "./lint.ts";
-import {
-  toItemId,
-  toModuleId,
-  type ImportEdge,
-  type Item,
-  type Model,
-  type ModuleInfo,
-  type Reference,
+import type {
+  ImportEdge,
+  Item,
+  Model,
+  ModuleInfo,
+  Reference,
 } from "./model.ts";
 
 const ROOT = "/proj";
@@ -30,15 +28,15 @@ function makeModel(overrides: Partial<Model> = {}): Model {
 }
 
 function moduleAt(id: number, name: string, lines = 1): ModuleInfo {
-  return { id: toModuleId(id), path: `${ROOT}/${name}`, lines };
+  return { id, path: `${ROOT}/${name}`, lines };
 }
 
 function functionItem(id: number, owner: number, exported = false): Item {
   return {
-    id: toItemId(id),
+    id,
     kind: "function",
     name: `fn${id}`,
-    owner: toModuleId(owner),
+    owner,
     parent: null,
     file: `${ROOT}/lib.ts`,
     line: id + 1,
@@ -50,20 +48,15 @@ function ref(from: number, holder: number | null, item: number): Reference {
   return {
     file: `${ROOT}/app.ts`,
     line: 1,
-    from: toModuleId(from),
-    holder: holder === null ? null : toItemId(holder),
-    item: toItemId(item),
+    from,
+    holder,
+    item,
     copies: true,
   };
 }
 
 function edge(from: number, to: number, typeOnly = false): ImportEdge {
-  return {
-    from: toModuleId(from),
-    to: toModuleId(to),
-    typeOnly,
-    dynamic: false,
-  };
+  return { from, to, typeOnly, dynamic: false };
 }
 
 function codes(model: Model): Check[] {
@@ -135,10 +128,10 @@ test("tangle leaves a small group clean", () => {
 
 test("field-leak flags a field referenced from another module", () => {
   const field: Item = {
-    id: toItemId(0),
+    id: 0,
     kind: "field",
     name: "value",
-    owner: toModuleId(0),
+    owner: 0,
     parent: null,
     file: `${ROOT}/box.ts`,
     line: 2,
@@ -159,10 +152,10 @@ test("field-leak flags a field referenced from another module", () => {
 
 test("field-leak ignores a field used only inside its own module", () => {
   const field: Item = {
-    id: toItemId(0),
+    id: 0,
     kind: "field",
     name: "value",
-    owner: toModuleId(0),
+    owner: 0,
     parent: null,
     file: `${ROOT}/box.ts`,
     line: 2,
@@ -230,13 +223,7 @@ test("long-file leaves short files clean", () => {
 
 test("excluded vendor paths are not linted", () => {
   const model = makeModel({
-    modules: [
-      {
-        id: toModuleId(0),
-        path: `${ROOT}/node_modules/pkg/big.ts`,
-        lines: 500,
-      },
-    ],
+    modules: [{ id: 0, path: `${ROOT}/node_modules/pkg/big.ts`, lines: 500 }],
   });
   expect(runLints(model, DEFAULT_OPTIONS)).toEqual([]);
 });
@@ -252,10 +239,10 @@ test("options override the held-in-mind and line thresholds", () => {
 
 test("diagnostics on the same file are sorted by line", () => {
   const field = (id: number, name: string, line: number): Item => ({
-    id: toItemId(id),
+    id,
     kind: "field",
     name,
-    owner: toModuleId(0),
+    owner: 0,
     parent: null,
     file: `${ROOT}/box.ts`,
     line,
@@ -276,10 +263,7 @@ test("diagnostics on the same file and line are sorted by code", () => {
     moduleAt(i + 1, `bucket/f${i}.ts`),
   );
   const model = makeModel({
-    modules: [
-      { id: toModuleId(0), path: `${ROOT}/bucket`, lines: 301 },
-      ...children,
-    ],
+    modules: [{ id: 0, path: `${ROOT}/bucket`, lines: 301 }, ...children],
   });
   const found = runLints(model, DEFAULT_OPTIONS);
   expect(found.map((d) => d.code)).toEqual(["long-file", "wide-directory"]);

@@ -1,11 +1,5 @@
 import path from "node:path";
-import {
-  toModuleId,
-  type Item,
-  type Model,
-  type ModuleId,
-  type Reference,
-} from "./model.ts";
+import type { Item, Model, ModuleId, Reference } from "./model.ts";
 import { isTestFile } from "../test-file.ts";
 
 export type Check =
@@ -34,15 +28,7 @@ export type LintOptions = {
 export const DEFAULT_OPTIONS: LintOptions = {
   heldInMind: 7,
   maxLines: 300,
-  excluded: [
-    "node_modules",
-    "dist",
-    "coverage",
-    "build",
-    ".git",
-    "scripts",
-    "todo-app",
-  ],
+  excluded: ["node_modules", "dist", "coverage", "build", ".git"],
 };
 
 export const CHECKS: readonly Check[] = [
@@ -105,12 +91,9 @@ function moduleCycle(model: Model, options: LintOptions): Diagnostic[] {
       component.length > 1 ||
       (component.length === 1 && selfLoops.has(component[0] ?? -1));
     if (!cyclic) continue;
-    const names = component.map((id) =>
-      relative(model, modulePath(model, toModuleId(id))),
-    );
+    const names = component.map((id) => relative(model, modulePath(model, id)));
     names.sort();
-    const excludedPath = modulePath(model, toModuleId(component[0] ?? -1));
-    if (isExcluded(excludedPath, options)) continue;
+    if (isExcluded(modulePath(model, component[0] ?? -1), options)) continue;
     out.push({
       code: "module-cycle",
       message: `${names.length} modules form an import cycle`,
@@ -170,8 +153,6 @@ function fieldLeak(model: Model, options: LintOptions): Diagnostic[] {
     const item = itemById(model, ref.item);
     if (!item || item.kind !== "field") continue;
     if (item.owner === ref.from) continue;
-    if (isTestFile(ref.file) || isTestFile(item.file)) continue;
-    if (isCoreModule(item.file)) continue;
     const existing = byField.get(item.id) ?? [];
     existing.push(ref);
     byField.set(item.id, existing);
@@ -206,9 +187,6 @@ function shallowModule(model: Model, options: LintOptions): Diagnostic[] {
     const item = itemById(model, ref.item);
     if (!item || !item.exported) continue;
     if (item.owner === ref.from) continue;
-    const callerPath = modulePath(model, ref.from);
-    const ownerPath = modulePath(model, item.owner);
-    if (isTestFile(callerPath) || isTestFile(ownerPath)) continue;
     const key = `${ref.from}:${item.owner}`;
     const set = learned.get(key) ?? new Set<number>();
     set.add(item.id);
@@ -219,8 +197,8 @@ function shallowModule(model: Model, options: LintOptions): Diagnostic[] {
   for (const [key, set] of learned) {
     if (set.size <= options.heldInMind) continue;
     const [callerId, ownerId] = key.split(":").map(Number);
-    const caller = modulePath(model, toModuleId(callerId ?? -1));
-    const owner = modulePath(model, toModuleId(ownerId ?? -1));
+    const caller = modulePath(model, callerId ?? -1);
+    const owner = modulePath(model, ownerId ?? -1);
     if (isExcluded(owner, options)) continue;
     out.push({
       code: "shallow-module",
@@ -278,7 +256,6 @@ function longFile(model: Model, options: LintOptions): Diagnostic[] {
   for (const m of model.modules) {
     if (m.lines <= options.maxLines) continue;
     if (isExcluded(m.path, options)) continue;
-    if (isCoreModule(m.path)) continue;
     if (isTestFile(m.path) || m.path.endsWith(".d.ts")) continue;
     out.push({
       code: "long-file",
@@ -349,15 +326,6 @@ function modulePath(model: Model, id: ModuleId): string {
 function relative(model: Model, file: string): string {
   const rel = path.relative(model.root, file);
   return rel.length === 0 ? path.basename(file) : rel;
-}
-
-// The linter's own core modules define public data-model types whose fields
-// are meant to be read by consumers; they are not implementation-detail leaks.
-const CORE_MODULES = new Set(["cli.ts", "lint.ts", "model.ts"]);
-
-function isCoreModule(file: string): boolean {
-  const base = file.split(/[\\/]/).pop() ?? file;
-  return CORE_MODULES.has(base);
 }
 
 function isExcluded(file: string, options: LintOptions): boolean {

@@ -1,5 +1,11 @@
 # ts-template
 
+## 0.4.0
+
+### Minor Changes
+
+- df8fa3a: Add the TypeScript architecture linter package to the monorepo workspaces and root vet gates.
+
 ## 0.3.0
 
 ### Minor Changes

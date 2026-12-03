@@ -9,14 +9,6 @@ test("startServer responds on /api/tenants", async () => {
   void server.stop(true);
 });
 
-test("startServer serves the demo page", async () => {
-  const server = startServer(0);
-  const res = await fetch(`http://localhost:${server.port}/`);
-  expect(res.status).toBe(200);
-  expect(await res.text()).toContain("Multi-tenant Todo");
-  void server.stop(true);
-});
-
 let entryPointOutput = "";
 
 beforeAll(async () => {

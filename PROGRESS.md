@@ -2,7 +2,7 @@
 
 ## 2026-11-24 — Move the demo todo app into a package
 
-Status: complete
+Status: in progress
 
 ### Scope
 
@@ -24,7 +24,3 @@ Status: complete
 - Baseline type check passed.
 - Baseline package boundary check passed.
 - Baseline linter reports the expected `src/` wide-directory finding plus unrelated existing findings.
-- Package tests passed: 46 tests, 0 failures.
-- Type check, package boundaries, stepdown order, and formatting passed.
-- Full `bun run vet` passed in an isolated worktree containing only this change.
-- The `src/` wide-directory finding is gone. The todo package produces no linter findings.

@@ -1,7 +1,15 @@
 import * as ts from "typescript";
 import path from "node:path";
-export type ModuleId = number & { readonly __brand: "ModuleId" };
-export type ItemId = number & { readonly __brand: "ItemId" };
+const ASSIGNMENT_OPS = new Set<number>([
+  ts.SyntaxKind.EqualsToken,
+  ts.SyntaxKind.PlusEqualsToken,
+  ts.SyntaxKind.MinusEqualsToken,
+  ts.SyntaxKind.AsteriskEqualsToken,
+  ts.SyntaxKind.SlashEqualsToken,
+  ts.SyntaxKind.PercentEqualsToken,
+]);
+export type ModuleId = number;
+export type ItemId = number;
 export type ItemKind =
   "module" | "type" | "function" | "field" | "constant" | "other";
 export type ModuleInfo = {
@@ -71,7 +79,7 @@ export function buildModel(root: string): Model {
   const modules: ModuleInfo[] = [];
   const pathToModule = new Map<string, ModuleId>();
   for (const sf of sourceFiles) {
-    const id = toModuleId(modules.length);
+    const id = modules.length;
     modules.push({
       id,
       path: sf.fileName,
@@ -106,11 +114,12 @@ export function buildModel(root: string): Model {
     if (moduleId === undefined) continue;
     collectImports(sf, moduleId, checker, pathToModule, imports);
   }
-  return { root, modules, items, references, imports } satisfies Model;
+  return { root, modules, items, references, imports };
 }
 export function formatModel(model: Model): string {
   const lines: string[] = [];
-  lines.push(`Model root: ${model.root}`, `Modules (${model.modules.length}):`);
+  lines.push(`Model root: ${model.root}`);
+  lines.push(`Modules (${model.modules.length}):`);
   for (const m of model.modules) lines.push(`  [${m.id}] ${m.path}`);
   lines.push(`Items (${model.items.length}):`);
   for (const it of model.items) {
@@ -146,19 +155,19 @@ function collectItems(
       for (const decl of node.declarationList.declarations) {
         const n = ts.isIdentifier(decl.name) ? decl.name.text : null;
         if (n) {
-          addItem({
+          addItem(
             items,
             nodeToItem,
             symbolToItem,
             checker,
-            kind: "constant",
-            name: n,
-            node: decl,
+            "constant",
+            n,
+            decl,
             sourceFile,
             moduleId,
-            parent: parentItemId,
+            parentItemId,
             exported,
-          });
+          );
         }
       }
       ts.forEachChild(node, (c) => visit(c, parentItemId));
@@ -167,7 +176,7 @@ function collectItems(
     const kind = classifyDeclaration(node);
     const name = kind ? nameOf(node) : null;
     if (kind && name) {
-      const id = addItem({
+      const id = addItem(
         items,
         nodeToItem,
         symbolToItem,
@@ -177,9 +186,9 @@ function collectItems(
         node,
         sourceFile,
         moduleId,
-        parent: parentItemId,
-        exported: isExported(node),
-      });
+        parentItemId,
+        isExported(node),
+      );
       const childParent = kind === "type" ? id : parentItemId;
       ts.forEachChild(node, (c) => visit(c, childParent));
       return;
@@ -198,13 +207,30 @@ function collectReferences(
 ): void {
   function visit(node: ts.Node, holder: ItemId | null): void {
     const itemForNode = nodeToItem.get(node);
-    const newHolder = itemForNode ?? holder;
+    const newHolder = itemForNode !== undefined ? itemForNode : holder;
     if (ts.isIdentifier(node)) {
-      const parentNode: ts.Node | undefined = node.parent;
-
-      const isDeclarationNode = isDeclarationParent(parentNode);
+      const parentNode = node.parent as ts.Node | undefined;
+      const parentNodeWithName = parentNode as
+        | {
+            name?: ts.Node;
+          }
+        | undefined;
+      const isDeclarationNode =
+        parentNode !== undefined &&
+        (ts.isClassDeclaration(parentNode) ||
+          ts.isInterfaceDeclaration(parentNode) ||
+          ts.isTypeAliasDeclaration(parentNode) ||
+          ts.isEnumDeclaration(parentNode) ||
+          ts.isFunctionDeclaration(parentNode) ||
+          ts.isMethodDeclaration(parentNode) ||
+          ts.isMethodSignature(parentNode) ||
+          ts.isPropertyDeclaration(parentNode) ||
+          ts.isPropertySignature(parentNode) ||
+          ts.isGetAccessorDeclaration(parentNode) ||
+          ts.isSetAccessorDeclaration(parentNode) ||
+          ts.isVariableDeclaration(parentNode));
       const isDeclarationName =
-        isDeclarationNode && declaredName(parentNode) === node;
+        isDeclarationNode && parentNodeWithName?.name === node;
       if (!isDeclarationName) {
         const sym = checker.getSymbolAtLocation(node);
         if (sym) {
@@ -240,7 +266,7 @@ function collectImports(
   function visit(node: ts.Node): void {
     if (ts.isImportDeclaration(node)) {
       const clause = node.importClause;
-      const typeOnly = clause?.phaseModifier === ts.SyntaxKind.TypeKeyword;
+      const typeOnly = clause?.isTypeOnly ?? false;
       addEdge(node.moduleSpecifier, typeOnly, false);
     } else if (ts.isExportDeclaration(node)) {
       if (node.moduleSpecifier)
@@ -270,33 +296,20 @@ function collectImports(
     edges.push({ from: moduleId, to, typeOnly, dynamic });
   }
 }
-function addItem(params: {
-  items: Item[];
-  nodeToItem: Map<ts.Node, ItemId>;
-  symbolToItem: Map<ts.Symbol, ItemId>;
-  checker: ts.TypeChecker;
-  kind: ItemKind;
-  name: string;
-  node: ts.Node;
-  sourceFile: ts.SourceFile;
-  moduleId: ModuleId;
-  parent: ItemId | null;
-  exported: boolean;
-}): ItemId {
-  const {
-    items,
-    nodeToItem,
-    symbolToItem,
-    checker,
-    kind,
-    name,
-    node,
-    sourceFile,
-    moduleId,
-    parent,
-    exported,
-  } = params;
-  const id = toItemId(items.length);
+function addItem(
+  items: Item[],
+  nodeToItem: Map<ts.Node, ItemId>,
+  symbolToItem: Map<ts.Symbol, ItemId>,
+  checker: ts.TypeChecker,
+  kind: ItemKind,
+  name: string,
+  node: ts.Node,
+  sourceFile: ts.SourceFile,
+  moduleId: ModuleId,
+  parent: ItemId | null,
+  exported: boolean,
+): ItemId {
+  const id = items.length;
   items.push({
     id,
     kind,
@@ -308,7 +321,11 @@ function addItem(params: {
     exported,
   });
   nodeToItem.set(node, id);
-  const nameNode = declaredName(node);
+  const nameNode = (
+    node as {
+      name?: ts.Node;
+    }
+  ).name;
   if (nameNode) {
     const sym = checker.getSymbolAtLocation(nameNode);
     if (sym) symbolToItem.set(sym, id);
@@ -333,42 +350,38 @@ function classifyDeclaration(node: ts.Node): ItemKind | null {
   ) {
     return "function";
   }
-  // Only class property declarations are implementation fields that can leak.
-  // Interface/type-alias property signatures are part of the public contract
-  // of a type, not leaked implementation fields (see issue #7).
-  if (ts.isPropertyDeclaration(node)) {
+  if (ts.isPropertyDeclaration(node) || ts.isPropertySignature(node)) {
     return "field";
   }
   return null;
 }
 function isExported(node: ts.Node): boolean {
-  if (!ts.canHaveModifiers(node)) return false;
-  const modifiers = ts.getModifiers(node);
-  return (
-    modifiers?.some(
-      (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
-    ) ?? false
-  );
+  const flags = ts.getCombinedModifierFlags(node as ts.Declaration);
+  return (flags & ts.ModifierFlags.Export) !== 0;
 }
 function nameOf(node: ts.Node): string | null {
-  const n = declaredName(node);
+  const n = (
+    node as {
+      name?: ts.Node;
+    }
+  ).name;
   if (!n) return null;
   if (ts.isIdentifier(n)) return n.text;
   if (ts.isLiteralExpression(n)) {
-    return String(n.text);
+    return String((n as ts.LiteralExpression).text);
   }
   return null;
 }
 function computeCopies(node: ts.Identifier): boolean {
   const parent = node.parent;
   if (!parent) return true;
-  let accessNode: ts.Node = node;
-  if (
-    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
-    (ts.isElementAccessExpression(parent) && parent.argumentExpression === node)
-  ) {
-    accessNode = parent;
-  }
+  const accessNode =
+    ts.isPropertyAccessExpression(parent) && parent.name === node
+      ? parent
+      : ts.isElementAccessExpression(parent) &&
+          parent.argumentExpression === node
+        ? parent
+        : node;
   const container = accessNode.parent;
   if (
     ts.isBinaryExpression(container) &&
@@ -377,58 +390,18 @@ function computeCopies(node: ts.Identifier): boolean {
   ) {
     return false;
   }
-  return !(
+  if (
     (ts.isPropertyAccessExpression(container) ||
       ts.isElementAccessExpression(container)) &&
     container.expression === accessNode
-  );
+  ) {
+    return false;
+  }
+  return true;
 }
 function lineOf(sourceFile: ts.SourceFile, node: ts.Node): number {
   return ts.getLineAndCharacterOfPosition(sourceFile, node.getStart()).line + 1;
 }
-const ASSIGNMENT_OPS = new Set<number>([
-  ts.SyntaxKind.EqualsToken,
-  ts.SyntaxKind.PlusEqualsToken,
-  ts.SyntaxKind.MinusEqualsToken,
-  ts.SyntaxKind.AsteriskEqualsToken,
-  ts.SyntaxKind.SlashEqualsToken,
-  ts.SyntaxKind.PercentEqualsToken,
-]);
-
 function isAssignmentOp(kind: number): boolean {
   return ASSIGNMENT_OPS.has(kind);
-}
-export function toModuleId(value: number): ModuleId {
-  return value as ModuleId;
-}
-export function toItemId(value: number): ItemId {
-  return value as ItemId;
-}
-function declaredName(node: ts.Node): ts.Node | undefined {
-  const value: unknown = Reflect.get(node, "name");
-  if (!isTsNode(value)) return undefined;
-  return value;
-}
-
-function isTsNode(value: unknown): value is ts.Node {
-  if (typeof value !== "object" || value === null) return false;
-  if (!("kind" in value)) return false;
-  return typeof Reflect.get(value, "kind") === "number";
-}
-function isDeclarationParent(node: ts.Node | undefined): boolean {
-  if (node === undefined) return false;
-  return (
-    ts.isClassDeclaration(node) ||
-    ts.isInterfaceDeclaration(node) ||
-    ts.isTypeAliasDeclaration(node) ||
-    ts.isEnumDeclaration(node) ||
-    ts.isFunctionDeclaration(node) ||
-    ts.isMethodDeclaration(node) ||
-    ts.isMethodSignature(node) ||
-    ts.isPropertyDeclaration(node) ||
-    ts.isPropertySignature(node) ||
-    ts.isGetAccessorDeclaration(node) ||
-    ts.isSetAccessorDeclaration(node) ||
-    ts.isVariableDeclaration(node)
-  );
 }
