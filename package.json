@@ -8,6 +8,7 @@
   "bin": {
     "deslop-please-ts": "bin/deslop.ts"
   },
+  "license": "MIT",
   "files": [
     "bin/**/*.ts",
     "src/**/*.ts",
