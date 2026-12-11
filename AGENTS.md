@@ -12,7 +12,7 @@ This repo is the standalone package `@graffhyrum/deslop-please-ts`, a TypeScript
 - `bun run typecheck` - Type-check with `bun check`
 - `bun run lint` - Lint with oxlint (type-aware)
 - `bun run fmt` - Format with `bun fmt`
-- `bun run vet` - Ten-step quality gate, in this order: `bun fmt`, `bun audit`, `bun check`, `bun lint --type-aware`, `AGENT=1 bun test --coverage` (100% function and line coverage), `stepdown-rule analyze`, `rule-validator`, `crap4ts`, this repo's local CLI (`bun bin/deslop.ts .`), `mutate4ts` on the product source
+- `bun run vet` - Ten-step quality gate, in this order: `bun fmt`, `bun audit`, `bun check`, `bun lint --type-aware`, `AGENT=1 bun test --coverage` (100% function and line coverage), `stepdown-rule analyze`, `rule-validator`, `crap4ts`, this repo's local CLI (`bun bin/deslop.ts .`), `mutate4ts` on the product source. `--quiet` hides step progress. `--json` prints one report. `--help` prints usage and exits 0.
 
 ## Code Style
 
@@ -92,4 +92,4 @@ Each rule pairs with what enforces it. When a rule has no enforcer, that is a ga
 | Factory functions, not ES6 classes.                                                                                                          | oxlint (type-aware) + AGENTS.md                                                                           |
 | ArkType for runtime validation; @arkenv/core for env.                                                                                        | AGENTS.md (config.ts is critical)                                                                         |
 | Template literals, no `+` concatenation.                                                                                                     | AGENTS.md                                                                                                 |
-| `bun run deslop` must pass on the repo's own non-exempt source.                                                                              | `bun run deslop` (CI)                                                                                     |
+| `bun run deslop` must pass on the repo's own non-exempt source.                                                                              | `bun run vet` on pre-push, pre-merge-commit, and the agent stop hook                                      |

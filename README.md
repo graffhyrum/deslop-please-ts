@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="deslop-please-ts" width="480" height="96">
+<img src="https://raw.githubusercontent.com/graffhyrum/deslop-please-ts/main/docs/assets/banner.svg" alt="deslop-please-ts" width="480" height="96">
 
 [![Bun 1.4.5](https://img.shields.io/badge/Bun-1.4.5-f9f1e1?logo=bun)](https://bun.sh)
 [![npm](https://img.shields.io/badge/npm-%40graffhyrum%2Fdeslop-please-ts-cb3837)](https://www.npmjs.com/package/@graffhyrum/deslop-please-ts)
@@ -93,8 +93,8 @@ The `bin` is `bun bin/deslop.ts`; the testable logic lives in [src/cli.ts](src/c
 2. `bun run deslop .` from this directory to lint the current `tsconfig.json` project.
 3. Run `bun run deslop . --model` if you want to see what the compiler API extracted before judging findings.
 4. Tune `--held-in-mind` or `--max-lines` to your team's tolerance, using the [threshold rationale](docs/research/lint-thresholds.md).
-5. `bun install` points Git at `.githooks`. The pre-commit hook passes staged files to the gates with `@graffhyrum/file-selector` — see the [quality gate note](docs/compliance-ratchet.md).
-6. `bun run vet` before you push. It is the same gate CI runs.
+5. `bun install` points Git at `.githooks` when this directory is the git root. The pre-commit hook checks staged files with `@graffhyrum/file-selector` — see the [quality gate note](docs/compliance-ratchet.md).
+6. `bun run vet` before you push. `pre-push` and `pre-merge-commit` run that same gate.
 
 ## The six checks
 
@@ -160,9 +160,9 @@ These codes are defined in `usage()` in [src/cli.ts](src/cli.ts).
 
 ## Develop
 
-`bun run vet` runs [scripts/vet.ts](scripts/vet.ts). The order is format, audit, typecheck, type-aware lint, coverage, stepdown-rule analyze, rule-validator, crap4ts, `bun bin/deslop.ts .`, and mutate4ts on the product source. Each step prints a `vet: <step> running` line before it starts. `--json` suppresses progress and emits one report line.
+`bun run vet` runs [scripts/vet.ts](scripts/vet.ts). The order is format, audit, typecheck, type-aware lint, coverage, stepdown-rule analyze, rule-validator, crap4ts, `bun bin/deslop.ts .`, and mutate4ts on the product source. Each step prints a `vet: <step> running` line before it starts. `--quiet` hides that progress. `--json` hides it and emits one report line. `--help` prints usage and exits 0.
 
-`.githooks/pre-commit` is a Bun script. It asks `@graffhyrum/file-selector` for staged paths and passes those paths to the gates with `--files-from`. `bun install` sets `core.hooksPath` to `.githooks`. Setup is in [the quality gate note](docs/compliance-ratchet.md).
+`.githooks/pre-commit` is a Bun script. It refuses a partial stage, asks `@graffhyrum/file-selector --staged` for staged paths, and runs `fmt --check`, `oxlint --type-aware`, `stepdown-rule`, and `rule-validator` on those paths. `.githooks/pre-push` and `.githooks/pre-merge-commit` run `bun run vet`. `bun install` sets `core.hooksPath` to `.githooks`. Setup is in [the quality gate note](docs/compliance-ratchet.md).
 
 ## Troubleshooting
 

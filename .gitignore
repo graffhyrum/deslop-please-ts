@@ -4,7 +4,8 @@
 .idea
 
 # editor and agent leftovers
-.cursor/
+.cursor/*
+!.cursor/hooks.json
 .opencode/
 .agents/
 .cass/
@@ -24,6 +25,7 @@ package-lock.json
 /coverage
 /test-results
 /playwright-report
+.vet-metrics.jsonl
 
 # next.js
 /.next/
