@@ -1,33 +1,49 @@
-# deslop-please-ts
+<div align="center">
 
-deslop-please-ts lints a TypeScript project for six architectural sloppiness checks. The checks are module cycles, tangles, field leaks, shallow modules, wide directories, and long files. A module is one source file. A directory is not a module.
+```
+██████╗ ██████╗ ██╗      ██████╗ ██╗   ██╗███████╗████████╗███████╗
+██╔══██╗██╔═══██╗██║     ██╔═══██╗██║   ██║██╔════╝╚══██╔══╝██╔════╝
+██║  ██║██║   ██║██║     ██║   ██║██║   ██║█████╗     ██║   ███████╗
+██║  ██║██║   ██║██║     ██║   ██║██║   ██║██╔══╝     ██║   ╚════██║
+██████╔╝╚██████╔╝███████╗╚██████╔╝╚██████╔╝███████╗   ██║   ███████║
+╚═════╝  ╚═════╝ ╚══════╝ ╚═════╝  ╚═════╝ ╚══════╝   ╚═╝   ╚══════╝    PLEASE TS
+```
 
-You give deslop-please-ts a directory that contains a `tsconfig.json`. deslop-please-ts uses the TypeScript compiler API to load that config. It reads the source files from that config. It omits declaration files and files inside `node_modules`.
+[![Bun 1.4.5](https://img.shields.io/badge/Bun-1.4.5-f9f1e1?logo=bun)](https://bun.sh)
+[![npm](https://img.shields.io/badge/npm-%40graffhyrum%2Fdeslop-please-ts-cb3837)](https://www.npmjs.com/package/@graffhyrum/deslop-please-ts)
 
-Each error names a file, a line, and a column. The process exits 0 when it finds nothing, 1 when it finds errors, and 2 when it cannot read the project.
+**An opinionated TypeScript linter for deep modules and narrow interfaces.**
 
-deslop-please-ts is a TypeScript port of [deslop-please](https://github.com/deterministic-machines/deslop-please). The app in `src/packages/todo-app/` is a sample, and that app is not deslop-please-ts.
+[Quick example](#quick-example) · [The six checks](#the-six-checks) · [Flags](#common-commands) · [Develop](#develop) · [FAQ](#faq)
 
-[![CI](https://github.com/graffhyrum/deslop-please-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/graffhyrum/deslop-please-ts/actions/workflows/ci.yml)
+</div>
 
-## Install
+## TL;DR
 
-Install [Bun](https://bun.sh) 1.4.5 before you clone. The `packageManager` field in `package.json` pins 1.4.5. The workflow in `.github/workflows/ci.yml` installs Bun 1.4.4.
+**The problem.** A codebase can be lint-clean and still be architecturally sloppy: modules too shallow to hide anything, fields leaking across files, tangles that span modules, import cycles, and files nobody can hold in their head. Those are properties of the whole program, not of one line.
 
-The package is private. You run deslop-please-ts from a clone.
+**The solution.** `deslop-please-ts` reads a `tsconfig.json` project through the TypeScript compiler API, builds a model of its modules, and runs six whole-program checks. A module is one source file; a directory only groups files. That definition is in [GLOSSARY.md](GLOSSARY.md).
 
-## Quickstart
+**Why use deslop-please-ts?**
 
-Clone the repository, install dependencies, and lint the sample fixture:
+| Feature                  | What you get                                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Six architectural checks | Cycles, tangles, field leaks, shallow modules, wide directories, long files                                                                     |
+| Whole-program model      | Built from the TypeScript compiler API, not from text matching — see the [compiler API research note](docs/research/ts-compiler-api-model.md)   |
+| Tunable thresholds       | `--held-in-mind` (default 7) and `--max-lines` (default 300), explained in the [threshold research note](docs/research/lint-thresholds.md)      |
+| Model inspection         | `--model` prints the extracted model and exits 0                                                                                                |
+| Quiet success            | A clean project writes nothing and exits 0                                                                                                      |
+| Ratchet support          | `.githooks/pre-commit` plus `ratchet:check` keep existing findings from growing — see the [compliance ratchet note](docs/compliance-ratchet.md) |
+
+## Quick example
+
+You need [Bun](https://bun.sh) 1.4.5. `package.json` sets `"packageManager": "bun@1.4.5"`. From this directory, after `bun install` at the repository root, lint the sample fixture:
 
 ```bash
-git clone https://github.com/graffhyrum/deslop-please-ts.git
-cd deslop-please-ts
-bun install
 bun run deslop tests/fixtures/sample
 ```
 
-The sample fixture has one field leak. Stdout is:
+The linter writes this to stdout and the script exits 1:
 
 ```text
 error[field-leak]: `items` is known outside its module in 1 place(s)
@@ -37,88 +53,155 @@ error[field-leak]: `items` is known outside its module in 1 place(s)
 deslop-please-ts: 1 errors, well done!
 ```
 
-The process exits 1. With Bun 1.4.5, stderr contains `$ bun bin/deslop.ts tests/fixtures/sample`. Bun then prints `error: script "deslop" exited with code 1` because the exit code is not 0.
-
-Run the clean fixture:
+`main.ts` reads `items` on the `Store` that `helper.ts` owns. Now try the other commands:
 
 ```bash
-bun run deslop tests/fixtures/clean
+bun run deslop .                       # lint the current directory
+bun run deslop . --model               # print the extracted model, exit 0
+bun run deslop . --held-in-mind 10     # raise the tangle/shallow/wide threshold
+bun run deslop . --max-lines 500       # raise the long-file threshold
+bun run deslop --help                  # show flags
 ```
 
-Stdout is empty and the process exits 0. Bun still prints the script line on stderr.
+A clean project writes nothing and exits 0. Bad input or an internal error exits 2 — see `usage()` in [src/cli.ts](src/cli.ts).
 
-If deslop-please-ts cannot find a `tsconfig.json`, it writes a line to stderr and exits 2. The line starts with `deslop-please-ts: no tsconfig.json found under` and ends with the path you passed.
+## Design philosophy
+
+1. **A module is a file, not a folder.** Directories only group files. This keeps "how many things do I need to hold in mind" grounded in a unit the compiler actually sees.
+2. **Model first, checks second.** Each of the six checks reads one extracted model, so findings come from the same source of truth rather than six independent parsers.
+3. **Opinionated defaults, visible knobs.** The numbers 7 and 300 are defaults, not laws. Both are overridable and justified in [the threshold research note](docs/research/lint-thresholds.md).
+4. **Quiet on success.** No "all good" noise on a clean run; findings are the only output.
+5. **Ratchet, don't boilerplate.** The compliance ratchet prevents new violations without demanding a big-bang cleanup — see [docs/compliance-ratchet.md](docs/compliance-ratchet.md).
+
+## Comparison with alternatives
+
+| Tool                        | What it checks                             | Trade-off vs deslop-please-ts                                                                                                    |
+| --------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| ESLint / oxlint             | Syntax, style, and local rules             | Fast and precise per file, but does not model cross-module structure like field leaks or tangles                                 |
+| `dependency-cruiser`        | Import graph rules and boundary violations | Strong on dependency structure; deslop adds module-shape checks (shallow modules, wide directories, long files)                  |
+| TypeScript compiler (`tsc`) | Types                                      | Type-correct code can still have cycles, leaks, and shallow modules; deslop reads the compiler's model to check those properties |
+| `deslop-please-ts`          | Six whole-program architectural checks     | Opinionated and intentionally narrow — it is not a replacement for a type checker or a style linter                              |
+
+## Installation
+
+From the `ts-quality` repository root:
+
+```bash
+bun install
+cd packages/deslop-please-ts
+```
+
+The `bin` is `bun bin/deslop.ts`; the testable logic lives in [src/cli.ts](src/cli.ts). `bun run deslop` is the scripted form. The package is published to npm as `@graffhyrum/deslop-please-ts`; GitHub release tarballs remain available as an install option.
+
+## Quick start
+
+1. `bun install` at the repository root.
+2. `bun run deslop .` from this directory to lint the current `tsconfig.json` project.
+3. Run `bun run deslop . --model` if you want to see what the compiler API extracted before judging findings.
+4. Tune `--held-in-mind` or `--max-lines` to your team's tolerance, using the [threshold rationale](docs/research/lint-thresholds.md).
+5. Wire `bun run ratchet:check` into your commit hook to stop findings from growing — see the [ratchet note](docs/compliance-ratchet.md).
+6. `bun run vet` before you push. It is the same gate CI runs.
+
+## The six checks
+
+`CHECKS` in [src/lint.ts](src/lint.ts) is the full list. Each check reads one model:
+
+| Check            | Fires when                                                                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `module-cycle`   | Two or more modules form an import cycle, or one module imports itself. Type-only imports are skipped; a dynamic `import()` counts as an edge. |
+| `tangle`         | Items reference each other across at least two modules and the group is larger than the held-in-mind limit.                                    |
+| `field-leak`     | Code outside the owning file reads or writes a class field.                                                                                    |
+| `shallow-module` | One caller learns more exports of one module than the held-in-mind limit.                                                                      |
+| `wide-directory` | A directory other than the project root has more direct children than the held-in-mind limit.                                                  |
+| `long-file`      | A source file has more physical lines than the line limit. Test files, spec files, files under `__tests__`, and `.d.ts` files are skipped.     |
+
+```text
+tsconfig.json ──► TypeScript compiler API ──► model (modules, items, edges)
+                                                    │
+                                      ┌─────────────┼─────────────┐
+                                      ▼             ▼             ▼
+                                module-cycle    tangle      field-leak
+                                shallow-module  wide-dir    long-file
+                                      └─────────────┼─────────────┘
+                                                    ▼
+                                        findings → stdout + exit code
+```
 
 ## Common commands
 
-Run these commands from the repository root:
+`bun run deslop` runs `bun bin/deslop.ts`. The path argument defaults to the current directory.
 
-```bash
-bun run deslop
-bun run deslop . --model
-bun run deslop . --held-in-mind 10
-bun run deslop . --max-lines 500
-bun run deslop --help
+| Command                              | Effect                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| `bun run deslop .`                   | Lint the current project                                                         |
+| `bun run deslop . --model`           | Print the extracted model and exit 0                                             |
+| `bun run deslop . --held-in-mind 10` | Set the threshold for tangles, shallow modules, and wide directories (default 7) |
+| `bun run deslop . --max-lines 500`   | Set the long-file threshold (default 300)                                        |
+| `bun run deslop --help`              | Show flags                                                                       |
+
+Both defaults are `DEFAULT_OPTIONS` in [src/lint.ts](src/lint.ts). The sample under `src/packages/todo-app/` is a fixture, not the product; [AGENTS.md](AGENTS.md) names the CLI as the product.
+
+## Configuration
+
+There is no separate config file; thresholds are flags. A typical gate in `package.json`:
+
+```json
+{
+  "deslop": "bun bin/deslop.ts",
+  "vet": "bun scripts/vet.ts"
+}
 ```
 
-The commands do the following:
+The sample fixture is under `tests/fixtures/sample`; the larger example app used during development is under `src/packages/todo-app/`.
 
-- `bun run deslop` lints the current directory. In this repository, that command exits 0 and writes nothing to stdout.
-- `bun run deslop . --model` prints the extracted model and does not lint.
-- `bun run deslop . --held-in-mind 10` sets the `tangle`, `shallow-module`, and `wide-directory` limit to 10. The default is 7.
-- `bun run deslop . --max-lines 500` sets the `long-file` limit to 500. The default is 300.
-- `bun run deslop --help` prints every option and the exit codes.
+## Exit codes
 
-## What each check flags
+| Code | Meaning                                 |
+| ---- | --------------------------------------- |
+| 0    | Clean project, or `--model`             |
+| 1    | Findings found (as in the sample above) |
+| 2    | Bad input or an internal error          |
 
-The check functions are in [`src/lint.ts`](src/lint.ts). The model they read is the `Model` type in [`src/model.ts`](src/model.ts). The reason for the defaults of 7 and 300 is in [the lint threshold research](docs/research/lint-thresholds.md).
+These codes are defined in `usage()` in [src/cli.ts](src/cli.ts).
 
-Each row is one check:
+## Develop
 
-| Check            | What it flags                                                                                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `module-cycle`   | A cycle among value imports. An `import type` declaration does not count. An `export type` re-export does not count. A string-literal `import()` counts. A value import from a file to itself counts. |
-| `tangle`         | Recorded declarations that refer to each other across at least two files. Methods and fields count as their own declarations. The group is larger than the held-in-mind limit.                        |
-| `field-leak`     | A class property that another file refers to. Interface members and type-alias members are not fields.                                                                                                |
-| `shallow-module` | One file refers to more exported declarations of a second file than the held-in-mind limit.                                                                                                           |
-| `wide-directory` | A directory has more direct child names than the held-in-mind limit. Those names come from included source paths. `wide-directory` does not check the project root.                                   |
-| `long-file`      | A source file has more lines than the `--max-lines` limit.                                                                                                                                            |
+`bun run vet` runs [scripts/vet.ts](scripts/vet.ts). Its first step is `bun run fmt`, which writes formatting. Later steps are `audit`, `typecheck`, `lint`, `lint:boundaries`, `rule-validator`, `stepdown`, `crap4ts`, `mutate4ts`, and `test`. Each step prints a `vet: <step> running` line before it starts, so slow steps such as `mutate4ts` are visible. The `mutate4ts` step targets `bun test src/packages/todo-app` because those are the only tests that exercise the mutated `store.ts` fixture; running the whole suite per mutant costs minutes. A failing step is printed in full; `--json` suppresses progress and emits one report line.
 
-deslop-please-ts skips a file when any path segment is `node_modules`, `dist`, `coverage`, `build`, `.git`, `scripts`, or `todo-app`. It also skips a path segment of two or more characters that starts with `.`. The sample app path includes `todo-app`, so a lint of this repository skips that app.
+`.githooks/pre-commit` formats staged source files, stages those changes, and runs `bun run ratchet:check`. Git only runs that file when `core.hooksPath` points at `.githooks`; setup is in [the compliance ratchet note](docs/compliance-ratchet.md).
 
-A test file ends in `.test.ts` or `.spec.ts`, or it is under `__tests__/`. `field-leak` skips a use when the use or the property declaration is in a test file. `shallow-module` skips a caller and owner pair when either file is a test file. `long-file` skips a test file.
+## Troubleshooting
 
-`long-file` skips a file whose base name is `cli.ts`, `lint.ts`, or `model.ts`. `field-leak` skips a property declared in a file with one of those base names. The model omits declaration files.
+| Symptom                                          | Fix                                                                                                                   |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `field-leak` on a field you expect to be private | The check reads usage across files in the model; confirm no other file reads or writes it, including via an accessor. |
+| `module-cycle` you cannot see                    | A dynamic `import()` counts as an edge. Type-only imports are skipped, so a value import is the likely culprit.       |
+| `tangle` / `shallow-module` on a small codebase  | Lower `--held-in-mind` is not the fix; inspect the group, then raise the threshold only if the design is intentional. |
+| `long-file` on a test                            | Test files, spec files, `__tests__`, and `.d.ts` are skipped — check the filename/path matches that rule.             |
+| Pre-commit hook does nothing                     | Set `git config core.hooksPath .githooks`; the hook file is only invoked when Git points at it.                       |
 
-`module-cycle` and `tangle` follow [`src/lint.ts`](src/lint.ts). They do not follow [GLOSSARY.md](GLOSSARY.md). [Issue 11](https://github.com/graffhyrum/deslop-please-ts/issues/11) tracks that gap.
+## Limitations
 
-## Work on this repo
+- Published to the public npm registry as `@graffhyrum/deslop-please-ts`.
+- Reads a TypeScript project through its `tsconfig.json`; it is not a generic text linter.
+- Thresholds are heuristics and will report findings on designs you may consider acceptable — tune them explicitly.
+- `--model` is an inspection aid, not a stable API; its output is for humans.
+- The module boundary is a source file; the tool does not model packages as modules.
 
-Run these commands from the repository root:
+## FAQ
 
-```bash
-bun run dev
-bun run build
-bun run test
-bun run test src/cli.test.ts
-bun run typecheck
-bun run lint
-bun run fmt
-bun run vet
-```
+**What is a "module" here?** One source file. A directory only groups files — see [GLOSSARY.md](GLOSSARY.md).
 
-The scripts behave as follows:
+**Why does a clean run print nothing?** Quiet success is intentional. Only findings and `--model` produce output.
 
-- `bun run dev` runs `bin/deslop.ts` under `bun --watch`.
-- `bun run build` writes a Node bundle at `dist/deslop.js`.
-- `bun run test` runs the tests. `bun run test src/cli.test.ts` runs that file.
-- `bun run typecheck` runs `bun check`.
-- `bun run lint` runs oxlint with `--type-aware`.
-- `bun run fmt` formats files with `bun fmt`.
-- `bun run vet` runs the steps in [`scripts/vet.ts`](scripts/vet.ts).
+**Which numbers can I change?** `--held-in-mind` (default 7) affects tangles, shallow modules, and wide directories; `--max-lines` (default 300) affects long files. Rationale: [lint-thresholds.md](docs/research/lint-thresholds.md).
 
-`bun run vet` and the ratchet are described in [the compliance ratchet doc](docs/compliance-ratchet.md). Repository rules are in [AGENTS.md](AGENTS.md). The other scripts are in [`package.json`](package.json).
+**Does it replace ESLint?** No. It checks whole-program architecture; use a style/syntax linter alongside it.
 
-## License
+**What is the compliance ratchet?** A check that stops existing findings from growing so you can adopt the linter without a big-bang cleanup. See [docs/compliance-ratchet.md](docs/compliance-ratchet.md).
 
-MIT. The terms are in [LICENSE](LICENSE).
+**Where do the sample files live?** `tests/fixtures/sample` for the CLI example; `src/packages/todo-app/` is a development fixture, not the shipped product.
+
+## About Contributions
+
+Issues and pull requests are welcome.

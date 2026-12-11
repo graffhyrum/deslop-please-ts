@@ -11,6 +11,16 @@ const DYNAMIC = path.resolve("tests/fixtures/dynamic");
 const NAMES = path.resolve("tests/fixtures/names");
 const COPIES = path.resolve("tests/fixtures/copies");
 
+const models = new Map<string, ReturnType<typeof buildModel>>();
+function modelFor(dir: string): ReturnType<typeof buildModel> {
+  let model = models.get(dir);
+  if (model === undefined) {
+    model = buildModel(dir);
+    models.set(dir, model);
+  }
+  return model;
+}
+
 function refIn(
   model: ReturnType<typeof buildModel>,
   holderName: string,
@@ -24,13 +34,13 @@ function refIn(
 }
 
 test("buildModel discovers the fixture modules", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const paths = model.modules.map((m) => path.basename(m.path)).sort();
   expect(paths).toEqual(["helper.ts", "main.ts"]);
 });
 
 test("buildModel extracts items including classes, functions, fields, constants", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const names = model.items.map((i) => i.name);
   expect(names).toContain("Store");
   expect(names).toContain("double");
@@ -41,7 +51,7 @@ test("buildModel extracts items including classes, functions, fields, constants"
 });
 
 test("buildModel records cross-file references", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const mainModule = model.modules.find((m) => m.path.endsWith("main.ts"));
   expect(mainModule).toBeDefined();
   const mainRefs = model.references.filter((r) => r.from === mainModule?.id);
@@ -49,7 +59,7 @@ test("buildModel records cross-file references", () => {
 });
 
 test("buildModel resolves a reference to its owning item", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const doubleItem = model.items.find((i) => i.name === "double");
   expect(doubleItem).toBeDefined();
   const ref = model.references.find((r) => r.item === doubleItem?.id);
@@ -57,7 +67,7 @@ test("buildModel resolves a reference to its owning item", () => {
 });
 
 test("buildModel marks exported declarations", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const doubleItem = model.items.find((i) => i.name === "double");
   const secretItem = model.items.find((i) => i.name === "secret");
   expect(doubleItem?.exported).toBe(true);
@@ -65,7 +75,7 @@ test("buildModel marks exported declarations", () => {
 });
 
 test("buildModel records import edges between modules", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const edge = model.imports.find((e) => !e.typeOnly);
   expect(edge).toBeDefined();
   const from = model.modules.find((m) => m.id === edge?.from);
@@ -75,12 +85,12 @@ test("buildModel records import edges between modules", () => {
 });
 
 test("buildModel records a physical line count per module", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   expect(model.modules.every((m) => m.lines > 0)).toBe(true);
 });
 
 test("computeCopies marks chained field access as non-copy", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const itemsItem = model.items.find((i) => i.name === "items");
   expect(itemsItem).toBeDefined();
   const ref = model.references.find((r) => r.item === itemsItem?.id);
@@ -88,7 +98,7 @@ test("computeCopies marks chained field access as non-copy", () => {
 });
 
 test("computeCopies marks a simple read as a copy", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const countItem = model.items.find((i) => i.name === "count");
   expect(countItem).toBeDefined();
   const ref = model.references.find((r) => r.item === countItem?.id);
@@ -96,7 +106,7 @@ test("computeCopies marks a simple read as a copy", () => {
 });
 
 test("computeCopies marks an assignment LHS as non-copy", () => {
-  const model = buildModel(ASSIGN);
+  const model = modelFor(ASSIGN);
   const mutItem = model.items.find((i) => i.name === "MUT");
   expect(mutItem).toBeDefined();
   const ref = model.references.find(
@@ -106,7 +116,7 @@ test("computeCopies marks an assignment LHS as non-copy", () => {
 });
 
 test("formatModel produces a readable summary", () => {
-  const model = buildModel(SAMPLE);
+  const model = modelFor(SAMPLE);
   const text = formatModel(model);
   expect(text).toContain("Modules (2)");
   expect(text).toContain("Store");
@@ -134,7 +144,7 @@ test("buildModel reports a tsconfig it cannot parse", () => {
 });
 
 test("buildModel records a re-export as an import edge", () => {
-  const model = buildModel(REEXPORT);
+  const model = modelFor(REEXPORT);
   const agg = model.modules.find((m) => m.path.endsWith("agg.ts"));
   const base = model.modules.find((m) => m.path.endsWith("base.ts"));
   const edges = model.imports.filter(
@@ -146,7 +156,7 @@ test("buildModel records a re-export as an import edge", () => {
 });
 
 test("buildModel records a dynamic import as a dynamic edge", () => {
-  const model = buildModel(DYNAMIC);
+  const model = modelFor(DYNAMIC);
   const edge = model.imports.find((e) => e.dynamic);
   expect(edge).toBeDefined();
   const from = model.modules.find((m) => m.id === edge?.from);
@@ -156,13 +166,13 @@ test("buildModel records a dynamic import as a dynamic edge", () => {
 });
 
 test("buildModel names a field declared with a string literal", () => {
-  const model = buildModel(NAMES);
+  const model = modelFor(NAMES);
   const name = model.items.find((i) => i.name === "stringField");
   expect(name?.kind).toBe("field");
 });
 
 test("buildModel keeps a quoted field name and skips a computed one", () => {
-  const model = buildModel(NAMES);
+  const model = modelFor(NAMES);
   const fields = model.items
     .filter((i) => i.kind === "field")
     .map((i) => i.name);
@@ -172,21 +182,21 @@ test("buildModel keeps a quoted field name and skips a computed one", () => {
 });
 
 test("computeCopies marks an element-access key read as a copy", () => {
-  const model = buildModel(COPIES);
+  const model = modelFor(COPIES);
   expect(refIn(model, "readByKey", "KEY")?.copies).toBe(true);
 });
 
 test("computeCopies marks an element-access key write as non-copy", () => {
-  const model = buildModel(COPIES);
+  const model = modelFor(COPIES);
   expect(refIn(model, "writeByKey", "KEY")?.copies).toBe(false);
 });
 
 test("computeCopies marks a field read inside an element access as a copy", () => {
-  const model = buildModel(COPIES);
+  const model = modelFor(COPIES);
   expect(refIn(model, "readNested", "amount")?.copies).toBe(true);
 });
 
 test("computeCopies marks a field read in an arithmetic expression as a copy", () => {
-  const model = buildModel(COPIES);
+  const model = modelFor(COPIES);
   expect(refIn(model, "addAmount", "amount")?.copies).toBe(true);
 });

@@ -1,24 +1,46 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "deslop-please-ts",
+  "name": "@graffhyrum/deslop-please-ts",
   "version": "0.4.0",
   "description": "An opinionated TypeScript architectural linter: deep modules, narrow interfaces.",
-  "module": "src/cli.ts",
+  "keywords": [
+    "architecture",
+    "code-quality",
+    "deep-modules",
+    "linter",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "Joshua Pendragon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/graffhyrum/deslop-please-ts.git"
+  },
+  "bugs": {
+    "url": "https://github.com/graffhyrum/deslop-please-ts/issues"
+  },
+  "homepage": "https://github.com/graffhyrum/deslop-please-ts#readme",
   "type": "module",
   "bin": {
     "deslop-please-ts": "bin/deslop.ts"
   },
-  "license": "MIT",
   "files": [
     "bin/**/*.ts",
     "src/**/*.ts",
     "!src/**/*.test.ts",
     "config.ts",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
-  "private": true,
+  "engines": {
+    "bun": "^1.4.5"
+  },
   "packageManager": "bun@1.4.5",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
   "scripts": {
     "deslop": "bun bin/deslop.ts",
     "dev": "bun --watch bin/deslop.ts",
@@ -41,7 +63,7 @@
     "ratchet:init": "bun scripts/ratchet.ts --init",
     "version-packages": "changeset version",
     "release": "changeset publish",
-    "mutate4ts": "mutate4ts src/packages/todo-app/lib/store.ts",
+    "mutate4ts": "mutate4ts --test-command \"bun test src/packages/todo-app\" src/packages/todo-app/lib/store.ts",
     "mutate4ts:scan": "mutate4ts --scan src/packages/todo-app/lib/store.ts",
     "lint:boundaries": "depcruise src/packages"
   },
@@ -52,14 +74,14 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@graff/rule-validator": "https://github.com/graffhyrum/ts-quality/releases/download/rule-validator-v1.2.1/graff-rule-validator-1.2.1.tgz",
-    "@graffhyrum/crap4ts": "https://github.com/graffhyrum/ts-quality/releases/download/crap4ts-v2.1.4/graffhyrum-crap4ts-2.1.4.tgz",
+    "@graffhyrum/rule-validator": "workspace:*",
+    "@graffhyrum/crap4ts": "workspace:*",
     "@interfere/landmines": "^0.3.1",
-    "@stepdown/analyzer": "https://github.com/graffhyrum/ts-quality/releases/download/stepdown-rule-v0.4.7/stepdown-analyzer-0.4.7.tgz",
+    "@graffhyrum/stepdown-rule": "workspace:*",
     "@total-typescript/ts-reset": "^0.6.1",
     "@types/bun": "^1.4.5",
     "dependency-cruiser": "^18.9.0",
-    "mutate4ts": "https://github.com/graffhyrum/ts-quality/releases/download/mutate4ts-v1.0.1/mutate4ts-1.0.1.tgz",
+    "@graffhyrum/mutate4ts": "workspace:*",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008"
   }

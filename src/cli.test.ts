@@ -50,44 +50,14 @@ function recordingIo(): {
   };
 }
 
-test("cli exits 0 on a clean project", () => {
-  const result = runCli([CLEAN]);
-  expect(result.exitCode).toBe(0);
-  expect(result.stdout).not.toContain("error[");
-});
-
+// One real-process smoke test proves bin/deslop.ts is wired to the CLI. The
+// behaviours behind the other entry-point cases are asserted in-process by the
+// run() and main() tests below (shift-left: same outcomes, no spawn per case).
 test("cli exits 1 and reports a field leak on the sloppy project", () => {
   const result = runCli([SAMPLE]);
   expect(result.exitCode).toBe(1);
   expect(result.stdout).toContain("error[field-leak]");
   expect(result.stdout).toContain("items");
-});
-
-test("cli prints usage on --help", () => {
-  const result = runCli(["--help"]);
-  expect(result.exitCode).toBe(0);
-  expect(result.stdout).toContain("usage: deslop-please-ts");
-  expect(result.stdout).toContain("exit codes:");
-});
-
-test("cli prints the extracted model with --model", () => {
-  const result = runCli(["--model", SAMPLE]);
-  expect(result.exitCode).toBe(0);
-  expect(result.stdout).toContain("Modules (2)");
-  expect(result.stdout).toContain("Store");
-  expect(result.stdout).toContain("Imports");
-});
-
-test("cli exits 2 when no tsconfig is found", () => {
-  const result = runCli(["/tmp/opencode/deslop-no-config-here"]);
-  expect(result.exitCode).toBe(2);
-  expect(result.stderr).toContain("no tsconfig.json found");
-});
-
-test("cli honours the --max-lines threshold", () => {
-  const result = runCli([CLEAN, "--max-lines", "1"]);
-  expect(result.exitCode).toBe(1);
-  expect(result.stdout).toContain("error[long-file]");
 });
 
 test("run returns a clean result for a clean project", () => {
@@ -98,15 +68,24 @@ test("run returns diagnostics for the sloppy project", () => {
   const result = run([SAMPLE]);
   expect(result.exitCode).toBe(1);
   expect(result.stdout).toContain("error[field-leak]");
+  expect(result.stdout).toContain("items");
   expect(result.stderr).toBe("");
 });
 
 test("run handles -h as well as --help", () => {
-  expect(run(["-h"]).stdout).toContain("usage:");
+  for (const flag of ["-h", "--help"]) {
+    const result = run([flag]);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("usage: deslop-please-ts");
+    expect(result.stdout).toContain("exit codes:");
+  }
 });
 
 test("run prints the model with --model", () => {
-  expect(run(["--model", SAMPLE]).stdout).toContain("Modules (2)");
+  const stdout = run(["--model", SAMPLE]).stdout;
+  expect(stdout).toContain("Modules (2)");
+  expect(stdout).toContain("Store");
+  expect(stdout).toContain("Imports");
 });
 
 test("run returns exit 2 on a missing tsconfig", () => {
@@ -116,7 +95,9 @@ test("run returns exit 2 on a missing tsconfig", () => {
 });
 
 test("run honours a custom --max-lines", () => {
-  expect(run([CLEAN, "--max-lines", "1"]).exitCode).toBe(1);
+  const result = run([CLEAN, "--max-lines", "1"]);
+  expect(result.exitCode).toBe(1);
+  expect(result.stdout).toContain("error[long-file]");
 });
 
 test("main writes stdout and calls exit with the result code", () => {

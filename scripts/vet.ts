@@ -64,6 +64,7 @@ export async function runGate(
 }
 
 async function runStep(step: Step, quiet: boolean): Promise<Capture> {
+  if (!quiet) process.stderr.write(`vet: ${step.label} running\n`);
   const result = await capture(step.argv);
   if (result.exitCode === 0 || quiet) return result;
   reportFailure(step.label, result);
