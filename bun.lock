@@ -11,14 +11,14 @@
       },
       "devDependencies": {
         "@changesets/cli": "^3.0.3",
-        "@graff/rule-validator": "https://github.com/graffhyrum/ts-quality/releases/download/rule-validator-v1.2.1/graff-rule-validator-1.2.1.tgz",
-        "@graffhyrum/crap4ts": "https://github.com/graffhyrum/ts-quality/releases/download/crap4ts-v2.1.4/graffhyrum-crap4ts-2.1.4.tgz",
+        "@graffhyrum/crap4ts": "^2.2.0",
+        "@graffhyrum/mutate4ts": "^3.0.0",
+        "@graffhyrum/rule-validator": "^1.4.0",
+        "@graffhyrum/stepdown-rule": "^0.6.0",
         "@interfere/landmines": "^0.3.1",
-        "@stepdown/analyzer": "https://github.com/graffhyrum/ts-quality/releases/download/stepdown-rule-v0.4.7/stepdown-analyzer-0.4.7.tgz",
         "@total-typescript/ts-reset": "^0.6.1",
         "@types/bun": "^1.4.5",
         "dependency-cruiser": "^18.9.0",
-        "mutate4ts": "https://github.com/graffhyrum/ts-quality/releases/download/mutate4ts-v1.0.1/mutate4ts-1.0.1.tgz",
         "oxlint": "^1.95.0",
         "oxlint-tsgolint": "^7.0.2008",
       },
@@ -79,9 +79,13 @@
 
     "@emnapi/wasi-threads": ["@emnapi/wasi-threads@1.2.2", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA=="],
 
-    "@graff/rule-validator": ["@graff/rule-validator@https://github.com/graffhyrum/ts-quality/releases/download/rule-validator-v1.2.1/graff-rule-validator-1.2.1.tgz", { "dependencies": { "arktype": "^2.2.9", "commander": "^15.0.0", "glob": "^14.0.4", "minimatch": "^11.0.5", "picocolors": "^1.1.1", "typescript": "npm:@typescript/typescript6@^6.0.2" }, "bin": { "rule-validator": "./src/cli.ts" } }, "sha512-75qiqbv4d7Lz0JjHLqXnrZRLTOEecS+dfmLYg+DQJ+hqL3oa8wTlV/TCe9C+1mQ08vWLxnyK6GSJcs7bbP2CRg=="],
+    "@graffhyrum/crap4ts": ["@graffhyrum/crap4ts@2.2.0", "", { "dependencies": { "arktype": "^2.2.3", "typescript": "^6.0.3" }, "bin": { "crap4ts": "src/index.ts" } }, "sha512-3SHWCEvh/4ZYhxr16hz+FGRbVoZSErm03KzyP+d+geoi84/PNwTKOAjZn7PBwebMZGVv2QHQxqc3fy9/9U91/Q=="],
 
-    "@graffhyrum/crap4ts": ["@graffhyrum/crap4ts@https://github.com/graffhyrum/ts-quality/releases/download/crap4ts-v2.1.4/graffhyrum-crap4ts-2.1.4.tgz", { "dependencies": { "arktype": "^2.2.3", "typescript": "^6.0.3" }, "bin": { "crap4ts": "src/index.ts" } }, "sha512-eZUI/g61wy3OmmfMaZ2IBlmDw6gbJ+kcdqzQ+BZ6s20IgbsEjUysBvijp2Qqtn2itIPI+ITS3/gjloBdLiKobA=="],
+    "@graffhyrum/mutate4ts": ["@graffhyrum/mutate4ts@3.0.0", "", { "dependencies": { "arktype": "^2.2.0", "effect": "^3.20.0", "typescript": "^5.9.3" }, "peerDependencies": { "@typescript/native-preview": "^7.0.0-dev.20260313.1" }, "optionalPeers": ["@typescript/native-preview"], "bin": { "mutate4ts": "src/index.ts" } }, "sha512-OCDbF6lHCm+dCAUjv6ZxqwNHjetU5gDdkRywCcaBd/fb5O/THXGj8U+piRv7XntfsJ5RtJhVuZl1drrtPSnJlQ=="],
+
+    "@graffhyrum/rule-validator": ["@graffhyrum/rule-validator@1.4.0", "", { "dependencies": { "arktype": "^2.2.9", "commander": "^15.0.0", "glob": "^14.0.4", "minimatch": "^11.0.5", "picocolors": "^1.1.1", "typescript": "npm:@typescript/typescript6@^6.0.2" }, "bin": { "rule-validator": "src/cli.ts" } }, "sha512-rjl/SiROzhqdpUxkZZc2CHU+JHUQJ6J9LyVAqo94yDml946JIDRCyM3NH5xMdC2Wn/ZhKq+tnXaughBPyKQI+Q=="],
+
+    "@graffhyrum/stepdown-rule": ["@graffhyrum/stepdown-rule@0.6.0", "", { "dependencies": { "arktype": "^2.2.10", "commander": "^15.1.0", "glob": "^14.0.7", "minimatch": "^11.0.10", "picocolors": "^1.1.1", "typescript": "^6.0.3" }, "bin": { "stepdown-rule": "src/cli.ts" } }, "sha512-GbXe+d0vks3lcpVC2fcKHkrXJpn2Y518brVureVet+WZfQvnJzUIr151rlAZ163l1D73f6rlRkykwpElXmcqnw=="],
 
     "@interfere/landmines": ["@interfere/landmines@0.3.1", "", { "dependencies": { "@babel/parser": "8.0.4", "@babel/types": "8.0.4", "@oxlint/plugins": "1.81.0", "jsonc-parser": "3.3.1", "oxc-resolver": "11.24.2", "zod": "4.6.6" }, "peerDependencies": { "oxlint": ">=1.81.0" } }, "sha512-w55JbpiBaswGV+kZmp7C1pxfcB/s+UIWuKP2NZpKqgDSpro7SguhBC9rXHa9+2WaTEwny6PO0VUWyQ1CV/Mjbg=="],
 
@@ -189,8 +193,6 @@
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
-    "@stepdown/analyzer": ["@stepdown/analyzer@https://github.com/graffhyrum/ts-quality/releases/download/stepdown-rule-v0.4.7/stepdown-analyzer-0.4.7.tgz", { "dependencies": { "arktype": "^2.2.9", "commander": "^15.0.0", "glob": "^14.0.4", "minimatch": "^11.0.5", "picocolors": "^1.1.1", "typescript": "^6.0.3" }, "bin": { "stepdown-rule": "./src/cli.ts" } }, "sha512-phRD8d3broKgqWFFATjaNBJR+dLQLSdBttRaG5T+OS07bl3ceVA5Xbjw2CmBkIHwlkt4Ec1z3ewQyfpZoMvqAA=="],
-
     "@total-typescript/ts-reset": ["@total-typescript/ts-reset@0.6.1", "", {}, "sha512-cka47fVSo6lfQDIATYqb/vO1nvFfbPw7uWLayIXIhGETj0wcOOlrlkobOMDNQOFr9QOafegUPq13V2+6vtD7yg=="],
 
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
@@ -291,13 +293,11 @@
 
     "lru-cache": ["lru-cache@11.5.3", "", {}, "sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg=="],
 
-    "minimatch": ["minimatch@11.0.9", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q=="],
+    "minimatch": ["minimatch@11.0.10", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw=="],
 
     "minimist": ["minimist@1.2.8", "", {}, "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA=="],
 
     "minipass": ["minipass@7.1.3", "", {}, "sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A=="],
-
-    "mutate4ts": ["mutate4ts@https://github.com/graffhyrum/ts-quality/releases/download/mutate4ts-v1.0.1/mutate4ts-1.0.1.tgz", { "dependencies": { "arktype": "^2.2.0", "effect": "^3.20.0", "typescript": "^5.9.3" }, "peerDependencies": { "@typescript/native-preview": "^7.0.0-dev.20260313.1" }, "optionalPeers": ["@typescript/native-preview"], "bin": { "mutate4ts": "src/index.ts" } }, "sha512-FthaRPqFsiYnnL32hudqKJ31uP58Fdn8mBcM7doXQSaY+ZRGN7DlGGBk1Z/5Us8e0sot/QZr5Ru0fIrT7yvjxA=="],
 
     "oxc-resolver": ["oxc-resolver@11.24.2", "", { "optionalDependencies": { "@oxc-resolver/binding-android-arm-eabi": "11.24.2", "@oxc-resolver/binding-android-arm64": "11.24.2", "@oxc-resolver/binding-darwin-arm64": "11.24.2", "@oxc-resolver/binding-darwin-x64": "11.24.2", "@oxc-resolver/binding-freebsd-x64": "11.24.2", "@oxc-resolver/binding-linux-arm-gnueabihf": "11.24.2", "@oxc-resolver/binding-linux-arm-musleabihf": "11.24.2", "@oxc-resolver/binding-linux-arm64-gnu": "11.24.2", "@oxc-resolver/binding-linux-arm64-musl": "11.24.2", "@oxc-resolver/binding-linux-ppc64-gnu": "11.24.2", "@oxc-resolver/binding-linux-riscv64-gnu": "11.24.2", "@oxc-resolver/binding-linux-riscv64-musl": "11.24.2", "@oxc-resolver/binding-linux-s390x-gnu": "11.24.2", "@oxc-resolver/binding-linux-x64-gnu": "11.24.2", "@oxc-resolver/binding-linux-x64-musl": "11.24.2", "@oxc-resolver/binding-openharmony-arm64": "11.24.2", "@oxc-resolver/binding-wasm32-wasi": "11.24.2", "@oxc-resolver/binding-win32-arm64-msvc": "11.24.2", "@oxc-resolver/binding-win32-x64-msvc": "11.24.2" } }, "sha512-FY91FiDBj7ls5MsFS9jN3tjz2o0/zsdSsymlakySaBwVJZorHhkWyICLZMKxlu1R9vYo+sd3z1jwb4J8x7bNDw=="],
 
@@ -361,10 +361,16 @@
 
     "zod": ["zod@4.6.6", "", {}, "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA=="],
 
-    "@graff/rule-validator/typescript": ["@typescript/typescript6@6.0.2", "", { "dependencies": { "@typescript/old": "npm:typescript@^6" }, "bin": { "tsc6": "bin/tsc6" } }, "sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w=="],
+    "@graffhyrum/mutate4ts/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
-    "mutate4ts/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
+    "@graffhyrum/rule-validator/typescript": ["@typescript/typescript6@6.0.2", "", { "dependencies": { "@typescript/old": "npm:typescript@^6" }, "bin": { "tsc6": "bin/tsc6" } }, "sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w=="],
+
+    "@graffhyrum/stepdown-rule/glob": ["glob@14.0.9", "", { "dependencies": { "minimatch": "^11.0.8", "minipass": "^7.1.3", "path-scurry": "^3.0.0" } }, "sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw=="],
+
+    "@graffhyrum/stepdown-rule/minimatch": ["minimatch@11.0.12", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg=="],
 
     "prompts/sisteransi": ["sisteransi@1.0.5", "", {}, "sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg=="],
+
+    "@graffhyrum/stepdown-rule/glob/minimatch": ["minimatch@11.0.10", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw=="],
   }
 }
