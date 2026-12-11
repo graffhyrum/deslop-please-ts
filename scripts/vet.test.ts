@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { runGate, steps, type Step } from "./vet.ts";
 
 test("runs the ten quality gates in order", () => {
@@ -48,4 +48,31 @@ test("runs every gate when stop-on-failure is disabled", async () => {
     { label: "fail", exitCode: 1 },
     { label: "pass", exitCode: 0 },
   ]);
+});
+
+function vetProgress(quiet: boolean): string {
+  const code = [
+    'import { runGate } from "./vet.ts";',
+    `const step = { label: "pass", argv: [process.execPath, "-e", "process.exit(0)"] };`,
+    `await runGate([step], true, ${quiet});`,
+  ].join("\n");
+  const result = Bun.spawnSync([process.execPath, "-e", code], {
+    cwd: import.meta.dir,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return result.stderr.toString();
+}
+
+let progress = "";
+let quietProgress = "";
+
+beforeAll(() => {
+  progress = vetProgress(false);
+  quietProgress = vetProgress(true);
+});
+
+test("reports which step is running unless quiet", () => {
+  expect(progress).toContain("vet: pass running\n");
+  expect(quietProgress).not.toContain("vet: pass running");
 });
