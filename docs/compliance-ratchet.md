@@ -15,6 +15,12 @@
 
 The compliance ratchet graduated at a zero baseline. `vet-ratchet.json` and the ratchet scripts are gone. Do not add a baseline that records surviving mutations or CRAP scores.
 
-## Pre-commit
+## Where the gate runs
 
-`bun install` sets `core.hooksPath` to `.githooks`. The hook is a Bun script. It asks `@graffhyrum/file-selector` for staged paths. An empty selection exits 0 and does not call a gate. A drift exit from file-selector aborts the commit. Staged files are passed to `rule-validator`, `stepdown-rule analyze`, `crap4ts`, and `mutate4ts` with `--files-from`.
+The gate is front-loaded. Nothing in `.github/workflows` repeats it on a pull request. `.github/workflows/publish.yml` is the publish path: Node 26, Bun canary, `bun install --frozen-lockfile && bun run vet`, then `npm publish --provenance --access public` and a GitHub Release.
+
+1. **Agent stop.** `.cursor/hooks.json` runs `bun run vet --quiet` when an agent turn ends.
+2. **Pre-commit.** `bun install` sets `core.hooksPath` to `.githooks` when this directory is the git root, and skips that write when `.git` is absent. The hook reads `git status --porcelain=v1` and refuses a staged path that also has unstaged edits. It asks `@graffhyrum/file-selector --staged` for the staged paths. An empty selection exits 0. Otherwise it runs `bun fmt --check`, `oxlint --type-aware`, `stepdown-rule analyze`, and `rule-validator` on those paths.
+3. **Pre-push and pre-merge-commit.** Both hooks run `bun run vet`.
+
+Pre-commit records `{ timestamp, hook, durationMs, fileCount, exitCode, failedStep }`. The full-vet hooks record `{ timestamp, hook, durationMs, exitCode }`. Both append one JSON line to `.vet-metrics.jsonl`, which is gitignored.

@@ -28,25 +28,62 @@ export const steps: readonly Step[] = [
   { label: "mutate4ts", argv: ["bun", "run", "mutate4ts"] },
 ];
 
+const FLAGS = ["--all", "--json", "--quiet", "--help"] as const;
+
+export type VetFlags = {
+  readonly help: boolean;
+  readonly json: boolean;
+  readonly quiet: boolean;
+  readonly all: boolean;
+  readonly unknown: readonly string[];
+};
+
 if (import.meta.main) {
   await main();
 }
 
 async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  const known = new Set(["--all", "--json"]);
-  const unknown = args.filter((arg) => !known.has(arg));
-  if (unknown.length > 0) {
-    process.stderr.write(`vet: unknown option ${unknown.join(", ")}\n`);
+  const args = parseVetArgs(process.argv.slice(2));
+  if (args.help) {
+    process.stdout.write(`${usage()}\n`);
+    return;
+  }
+  if (args.unknown.length > 0) {
+    process.stderr.write(`vet: unknown option ${args.unknown.join(", ")}\n`);
     process.exitCode = 2;
     return;
   }
 
-  const stopOnFailure = !args.includes("--all");
-  const json = args.includes("--json");
-  const results = await runGate(steps, stopOnFailure, json);
-  if (json) console.log(JSON.stringify({ results } satisfies VetReport));
+  const results = await runGate(steps, !args.all, args.quiet);
+  if (args.json) console.log(JSON.stringify({ results } satisfies VetReport));
   process.exitCode = results.some((result) => result.exitCode !== 0) ? 1 : 0;
+}
+
+export function parseVetArgs(args: readonly string[]): VetFlags {
+  const known = new Set<string>(FLAGS);
+  return {
+    help: args.includes("--help"),
+    json: args.includes("--json"),
+    quiet: args.includes("--quiet") || args.includes("--json"),
+    all: args.includes("--all"),
+    unknown: args.filter((arg) => !known.has(arg)),
+  };
+}
+
+export function usage(): string {
+  return [
+    "usage: bun run vet [--quiet] [--json] [--all] [--help]",
+    "",
+    "Run the ten quality gates in order.",
+    "",
+    "options:",
+    "  --quiet   hide step progress",
+    "  --json    print one JSON report and hide step progress",
+    "  --all     run every gate even after a failure",
+    "  --help    show this message",
+    "",
+    "exit codes: 0 clean, 1 a gate failed, 2 bad input",
+  ].join("\n");
 }
 
 export async function runGate(
