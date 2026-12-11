@@ -1,11 +1,6 @@
-import {
-  CHECKS,
-  DEFAULT_OPTIONS,
-  formatDiagnostics,
-  runLints,
-  type LintOptions,
-} from "./lint.ts";
-import { buildModel, formatModel } from "./model.ts";
+import { formatDiagnostics, runLints } from "./lint/run.ts";
+import { CHECKS, DEFAULT_OPTIONS, type LintOptions } from "./lint/types.ts";
+import { buildModel, formatModel } from "./model/build.ts";
 
 const TOOL = "deslop-please-ts";
 
@@ -23,8 +18,8 @@ export type CliIo = {
 
 export function main(args: readonly string[], io: CliIo): void {
   const result = run(args);
-  if (result.stdout.length > 0) io.out(result.stdout);
-  if (result.stderr.length > 0) io.err(result.stderr);
+  if (result.stdout !== "") io.out(result.stdout);
+  if (result.stderr !== "") io.err(result.stderr);
   io.exit(result.exitCode);
 }
 

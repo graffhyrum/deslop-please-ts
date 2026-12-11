@@ -12,6 +12,7 @@
       "devDependencies": {
         "@changesets/cli": "^3.0.3",
         "@graffhyrum/crap4ts": "^2.2.0",
+        "@graffhyrum/file-selector": "^0.2.0",
         "@graffhyrum/mutate4ts": "^3.0.0",
         "@graffhyrum/rule-validator": "^1.4.0",
         "@graffhyrum/stepdown-rule": "^0.6.0",
@@ -23,6 +24,9 @@
         "oxlint-tsgolint": "^7.0.2008",
       },
     },
+  },
+  "overrides": {
+    "minimatch": "11.0.12",
   },
   "packages": {
     "@ark/schema": ["@ark/schema@0.56.9", "", { "dependencies": { "@ark/util": "0.56.9" } }, "sha512-3kFUweE9PagqzEC9FEOirBRrVxBj0D6o8UiZDDrCyrcaBepRFHjUezf6MuTk8mKfJ4NKzSsaUCOVK+jzcm+dPw=="],
@@ -80,6 +84,8 @@
     "@emnapi/wasi-threads": ["@emnapi/wasi-threads@1.2.2", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA=="],
 
     "@graffhyrum/crap4ts": ["@graffhyrum/crap4ts@2.2.0", "", { "dependencies": { "arktype": "^2.2.3", "typescript": "^6.0.3" }, "bin": { "crap4ts": "src/index.ts" } }, "sha512-3SHWCEvh/4ZYhxr16hz+FGRbVoZSErm03KzyP+d+geoi84/PNwTKOAjZn7PBwebMZGVv2QHQxqc3fy9/9U91/Q=="],
+
+    "@graffhyrum/file-selector": ["@graffhyrum/file-selector@0.2.0", "", { "bin": { "file-selector": "src/cli.ts" } }, "sha512-2peINa1dVBcgteGNRXQtVtmO9ubDtjC2WOuFp3RkY21QTgwQ0QnrLlkKkLpTOhWtBpNANxikvvgorYMJITg11w=="],
 
     "@graffhyrum/mutate4ts": ["@graffhyrum/mutate4ts@3.0.0", "", { "dependencies": { "arktype": "^2.2.0", "effect": "^3.20.0", "typescript": "^5.9.3" }, "peerDependencies": { "@typescript/native-preview": "^7.0.0-dev.20260313.1" }, "optionalPeers": ["@typescript/native-preview"], "bin": { "mutate4ts": "src/index.ts" } }, "sha512-OCDbF6lHCm+dCAUjv6ZxqwNHjetU5gDdkRywCcaBd/fb5O/THXGj8U+piRv7XntfsJ5RtJhVuZl1drrtPSnJlQ=="],
 
@@ -293,7 +299,7 @@
 
     "lru-cache": ["lru-cache@11.5.3", "", {}, "sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg=="],
 
-    "minimatch": ["minimatch@11.0.10", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw=="],
+    "minimatch": ["minimatch@11.0.12", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg=="],
 
     "minimist": ["minimist@1.2.8", "", {}, "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA=="],
 
@@ -367,10 +373,6 @@
 
     "@graffhyrum/stepdown-rule/glob": ["glob@14.0.9", "", { "dependencies": { "minimatch": "^11.0.8", "minipass": "^7.1.3", "path-scurry": "^3.0.0" } }, "sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw=="],
 
-    "@graffhyrum/stepdown-rule/minimatch": ["minimatch@11.0.12", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg=="],
-
     "prompts/sisteransi": ["sisteransi@1.0.5", "", {}, "sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg=="],
-
-    "@graffhyrum/stepdown-rule/glob/minimatch": ["minimatch@11.0.10", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.0", "brace-expansion": "^5.0.12" } }, "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw=="],
   }
 }

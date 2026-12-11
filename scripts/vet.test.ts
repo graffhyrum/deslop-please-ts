@@ -1,5 +1,25 @@
 import { beforeAll, expect, test } from "bun:test";
-import { runGate, type Step } from "./vet.ts";
+import { runGate, steps, type Step } from "./vet.ts";
+
+test("runs the ten quality gates in order", () => {
+  expect(steps.map((step) => step.label)).toEqual([
+    "fmt",
+    "audit",
+    "typecheck",
+    "lint",
+    "test",
+    "stepdown",
+    "rule-validator",
+    "crap4ts",
+    "deslop",
+    "mutate4ts",
+  ]);
+});
+
+test("the self-gate runs this repo's local CLI", () => {
+  const deslop = steps.find((step) => step.label === "deslop");
+  expect(deslop?.argv).toEqual(["bun", "bin/deslop.ts", "."]);
+});
 
 const pass: Step = {
   label: "pass",

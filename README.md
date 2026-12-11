@@ -19,14 +19,14 @@
 
 **Why use deslop-please-ts?**
 
-| Feature                  | What you get                                                                                                                                    |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Six architectural checks | Cycles, tangles, field leaks, shallow modules, wide directories, long files                                                                     |
-| Whole-program model      | Built from the TypeScript compiler API, not from text matching — see the [compiler API research note](docs/research/ts-compiler-api-model.md)   |
-| Tunable thresholds       | `--held-in-mind` (default 7) and `--max-lines` (default 300), explained in the [threshold research note](docs/research/lint-thresholds.md)      |
-| Model inspection         | `--model` prints the extracted model and exits 0                                                                                                |
-| Quiet success            | A clean project writes nothing and exits 0                                                                                                      |
-| Ratchet support          | `.githooks/pre-commit` plus `ratchet:check` keep existing findings from growing — see the [compliance ratchet note](docs/compliance-ratchet.md) |
+| Feature                  | What you get                                                                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Six architectural checks | Cycles, tangles, field leaks, shallow modules, wide directories, long files                                                                                                              |
+| Whole-program model      | Built from the TypeScript compiler API, not from text matching — see the [compiler API research note](docs/research/ts-compiler-api-model.md)                                            |
+| Tunable thresholds       | `--held-in-mind` (default 7) and `--max-lines` (default 300), explained in the [threshold research note](docs/research/lint-thresholds.md)                                               |
+| Model inspection         | `--model` prints the extracted model and exits 0                                                                                                                                         |
+| Quiet success            | A clean project writes nothing and exits 0                                                                                                                                               |
+| Ten-step gate            | `bun run vet` runs format, audit, typecheck, lint, coverage, stepdown, rule-validator, crap4ts, this repo's CLI, and mutate4ts — see the [quality gate note](docs/compliance-ratchet.md) |
 
 ## Quick example
 
@@ -77,14 +77,15 @@ A clean project writes nothing and exits 0. Bad input or an internal error exits
 
 ## Installation
 
-From the `ts-quality` repository root:
+Clone this repository and install from its root:
 
 ```bash
+git clone https://github.com/graffhyrum/deslop-please-ts.git
+cd deslop-please-ts
 bun install
-cd packages/deslop-please-ts
 ```
 
-The `bin` is `bun bin/deslop.ts`; the testable logic lives in [src/cli.ts](src/cli.ts). `bun run deslop` is the scripted form. The package is published to npm as `@graffhyrum/deslop-please-ts`; GitHub release tarballs remain available as an install option.
+The `bin` is `bun bin/deslop.ts`; the testable logic lives in [src/cli.ts](src/cli.ts). `bun run deslop` is the scripted form. The package is published to npm as `@graffhyrum/deslop-please-ts`. A `v*` tag publishes it with npm Trusted Publishing.
 
 ## Quick start
 
@@ -92,12 +93,12 @@ The `bin` is `bun bin/deslop.ts`; the testable logic lives in [src/cli.ts](src/c
 2. `bun run deslop .` from this directory to lint the current `tsconfig.json` project.
 3. Run `bun run deslop . --model` if you want to see what the compiler API extracted before judging findings.
 4. Tune `--held-in-mind` or `--max-lines` to your team's tolerance, using the [threshold rationale](docs/research/lint-thresholds.md).
-5. Wire `bun run ratchet:check` into your commit hook to stop findings from growing — see the [ratchet note](docs/compliance-ratchet.md).
+5. `bun install` points Git at `.githooks`. The pre-commit hook passes staged files to the gates with `@graffhyrum/file-selector` — see the [quality gate note](docs/compliance-ratchet.md).
 6. `bun run vet` before you push. It is the same gate CI runs.
 
 ## The six checks
 
-`CHECKS` in [src/lint.ts](src/lint.ts) is the full list. Each check reads one model:
+`CHECKS` in [src/lint/types.ts](src/lint/types.ts) is the full list. The checks are in [src/lint/checks.ts](src/lint/checks.ts). Each check reads one model:
 
 | Check            | Fires when                                                                                                                                     |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,7 +133,7 @@ tsconfig.json ──► TypeScript compiler API ──► model (modules, items,
 | `bun run deslop . --max-lines 500`   | Set the long-file threshold (default 300)                                        |
 | `bun run deslop --help`              | Show flags                                                                       |
 
-Both defaults are `DEFAULT_OPTIONS` in [src/lint.ts](src/lint.ts). The sample under `src/packages/todo-app/` is a fixture, not the product; [AGENTS.md](AGENTS.md) names the CLI as the product.
+Both defaults are `DEFAULT_OPTIONS` in [src/lint/types.ts](src/lint/types.ts). [`src/model/build.ts`](src/model/build.ts) builds the model in [`src/model/types.ts`](src/model/types.ts). The sample under `src/packages/todo-app/` is a fixture, not the product; [AGENTS.md](AGENTS.md) names the CLI as the product.
 
 ## Configuration
 
@@ -159,9 +160,9 @@ These codes are defined in `usage()` in [src/cli.ts](src/cli.ts).
 
 ## Develop
 
-`bun run vet` runs [scripts/vet.ts](scripts/vet.ts). Its first step is `bun run fmt`, which writes formatting. Later steps are `audit`, `typecheck`, `lint`, `lint:boundaries`, `rule-validator`, `stepdown`, `crap4ts`, `mutate4ts`, and `test`. Each step prints a `vet: <step> running` line before it starts, so slow steps such as `mutate4ts` are visible. The `mutate4ts` step targets `bun test src/packages/todo-app` because those are the only tests that exercise the mutated `store.ts` fixture; running the whole suite per mutant costs minutes. A failing step is printed in full; `--json` suppresses progress and emits one report line.
+`bun run vet` runs [scripts/vet.ts](scripts/vet.ts). The order is format, audit, typecheck, type-aware lint, coverage, stepdown-rule analyze, rule-validator, crap4ts, `bun bin/deslop.ts .`, and mutate4ts on the product source. Each step prints a `vet: <step> running` line before it starts. `--json` suppresses progress and emits one report line.
 
-`.githooks/pre-commit` formats staged source files, stages those changes, and runs `bun run ratchet:check`. Git only runs that file when `core.hooksPath` points at `.githooks`; setup is in [the compliance ratchet note](docs/compliance-ratchet.md).
+`.githooks/pre-commit` is a Bun script. It asks `@graffhyrum/file-selector` for staged paths and passes those paths to the gates with `--files-from`. `bun install` sets `core.hooksPath` to `.githooks`. Setup is in [the quality gate note](docs/compliance-ratchet.md).
 
 ## Troubleshooting
 
@@ -191,7 +192,7 @@ These codes are defined in `usage()` in [src/cli.ts](src/cli.ts).
 
 **Does it replace ESLint?** No. It checks whole-program architecture; use a style/syntax linter alongside it.
 
-**What is the compliance ratchet?** A check that stops existing findings from growing so you can adopt the linter without a big-bang cleanup. See [docs/compliance-ratchet.md](docs/compliance-ratchet.md).
+**What happened to the compliance ratchet?** It graduated at a zero baseline. `bun run vet` is the gate. See [docs/compliance-ratchet.md](docs/compliance-ratchet.md).
 
 **Where do the sample files live?** `tests/fixtures/sample` for the CLI example; `src/packages/todo-app/` is a development fixture, not the shipped product.
 

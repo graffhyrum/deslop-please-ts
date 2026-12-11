@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@graffhyrum/deslop-please-ts",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "description": "An opinionated TypeScript architectural linter: deep modules, narrow interfaces.",
   "keywords": [
     "architecture",
@@ -16,10 +16,11 @@
     "type": "git",
     "url": "git+https://github.com/graffhyrum/deslop-please-ts.git"
   },
+  "homepage": "https://github.com/graffhyrum/deslop-please-ts#readme",
   "bugs": {
     "url": "https://github.com/graffhyrum/deslop-please-ts/issues"
   },
-  "homepage": "https://github.com/graffhyrum/deslop-please-ts#readme",
+  "module": "src/cli.ts",
   "type": "module",
   "bin": {
     "deslop-please-ts": "bin/deslop.ts"
@@ -29,6 +30,7 @@
     "src/**/*.ts",
     "!src/**/*.test.ts",
     "config.ts",
+    "test-file.ts",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -38,14 +40,19 @@
   },
   "packageManager": "bun@1.4.5",
   "publishConfig": {
-    "registry": "https://registry.npmjs.org",
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "overrides": {
+    "minimatch": "11.0.12"
   },
   "scripts": {
     "deslop": "bun bin/deslop.ts",
     "dev": "bun --watch bin/deslop.ts",
     "build": "bun build bin/deslop.ts --target node --outdir ./dist",
     "start": "bun bin/deslop.ts",
+    "prepare": "bun scripts/gate/install-hooks.ts",
+    "precommit": "bun scripts/gate/pre-commit.ts",
     "test": "bun test",
     "test:coverage": "bun scripts/coverage-threshold.ts",
     "typecheck": "bun check",
@@ -53,19 +60,15 @@
     "fmt:check": "bun fmt --no-script --check",
     "lint": "oxlint --type-aware",
     "lint:fix": "oxlint --fix --type-aware",
+    "lint:boundaries": "depcruise src/packages",
     "rule-validator": "rule-validator",
-    "stepdown": "stepdown-rule \"src/**/*.ts\" \"scripts/**/*.ts\" \"config.ts\"",
+    "stepdown": "bun scripts/gate/stepdown-gate.ts",
     "crap4ts": "bun scripts/crap-gate.ts",
+    "deslop:check": "bun bin/deslop.ts .",
+    "mutate4ts": "bun scripts/gate/mutate-gate.ts",
     "vet": "bun scripts/vet.ts",
-    "vet2": "bun fmt && bun check && bun lint && bun test:coverage",
-    "ratchet": "bun scripts/ratchet.ts",
-    "ratchet:check": "bun scripts/ratchet.ts --check",
-    "ratchet:init": "bun scripts/ratchet.ts --init",
     "version-packages": "changeset version",
-    "release": "changeset publish",
-    "mutate4ts": "mutate4ts --test-command \"bun test src/packages/todo-app\" src/packages/todo-app/lib/store.ts",
-    "mutate4ts:scan": "mutate4ts --scan src/packages/todo-app/lib/store.ts",
-    "lint:boundaries": "depcruise src/packages"
+    "release": "changeset publish"
   },
   "dependencies": {
     "arktype": "^2.2.10",
@@ -74,14 +77,15 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@graffhyrum/rule-validator": "^1.4.0",
     "@graffhyrum/crap4ts": "^2.2.0",
-    "@interfere/landmines": "^0.3.1",
+    "@graffhyrum/file-selector": "^0.2.0",
+    "@graffhyrum/mutate4ts": "^3.0.0",
+    "@graffhyrum/rule-validator": "^1.4.0",
     "@graffhyrum/stepdown-rule": "^0.6.0",
+    "@interfere/landmines": "^0.3.1",
     "@total-typescript/ts-reset": "^0.6.1",
     "@types/bun": "^1.4.5",
     "dependency-cruiser": "^18.9.0",
-    "@graffhyrum/mutate4ts": "^3.0.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008"
   }
