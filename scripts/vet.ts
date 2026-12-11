@@ -14,17 +14,18 @@ export type VetReport = {
   readonly results: readonly StepResult[];
 };
 
+// Ten gates, in order. Each one runs. None is a stub.
 export const steps: readonly Step[] = [
   { label: "fmt", argv: ["bun", "run", "fmt"] },
   { label: "audit", argv: ["bun", "audit"] },
   { label: "typecheck", argv: ["bun", "run", "typecheck"] },
   { label: "lint", argv: ["bun", "run", "lint"] },
-  { label: "lint:boundaries", argv: ["bun", "run", "lint:boundaries"] },
-  { label: "rule-validator", argv: ["bun", "run", "rule-validator"] },
-  { label: "stepdown", argv: ["bun", "run", "stepdown"] },
-  { label: "crap4ts", argv: ["bun", "run", "crap4ts"] },
-  { label: "mutate4ts", argv: ["bun", "run", "mutate4ts"] },
   { label: "test", argv: ["bun", "run", "test:coverage"] },
+  { label: "stepdown", argv: ["bun", "run", "stepdown"] },
+  { label: "rule-validator", argv: ["bun", "run", "rule-validator"] },
+  { label: "crap4ts", argv: ["bun", "run", "crap4ts"] },
+  { label: "deslop", argv: ["bun", "bin/deslop.ts", "."] },
+  { label: "mutate4ts", argv: ["bun", "run", "mutate4ts"] },
 ];
 
 if (import.meta.main) {
@@ -64,16 +65,18 @@ export async function runGate(
 }
 
 async function runStep(step: Step, quiet: boolean): Promise<Capture> {
-  const result = await capture(step.argv);
-  if (result.exitCode === 0 || quiet) return result;
-  reportFailure(step.label, result);
-  return result;
+  if (quiet) return capture(step.argv);
+  return runVisible(step);
 }
 
-function reportFailure(label: string, result: Capture): void {
-  process.stderr.write(
-    `vet: step "${label}" failed (exit ${result.exitCode})\n`,
-  );
-  if (result.stdout.length > 0) process.stdout.write(result.stdout);
-  if (result.stderr.length > 0) process.stderr.write(result.stderr);
+async function runVisible(step: Step): Promise<Capture> {
+  process.stderr.write(`vet: ${step.label} running\n`);
+  const proc = Bun.spawn([...step.argv], {
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  const exitCode = (await proc.exited) ?? 1;
+  const status = exitCode === 0 ? "ok" : "failed";
+  process.stderr.write(`vet: ${step.label} ${status} (exit ${exitCode})\n`);
+  return { exitCode, stdout: "", stderr: "" };
 }

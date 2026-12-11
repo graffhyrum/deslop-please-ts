@@ -3,6 +3,13 @@
 # Jetbrains
 .idea
 
+# editor and agent leftovers
+.cursor/
+.opencode/
+.agents/
+.cass/
+.vscode/
+
 # dependencies
 /node_modules
 **/node_modules

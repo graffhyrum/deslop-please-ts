@@ -12,9 +12,9 @@ deslop-please-ts is a TypeScript port of [deslop-please](https://github.com/dete
 
 ## Install
 
-Install [Bun](https://bun.sh) 1.4.5 before you clone. The `packageManager` field in `package.json` pins 1.4.5. The workflow in `.github/workflows/ci.yml` installs Bun 1.4.4.
+Install [Bun](https://bun.sh) 1.4.5 before you clone. The `packageManager` field in `package.json` pins 1.4.5. The workflow in `.github/workflows/ci.yml` installs Bun 1.4.5.
 
-The package is private. You run deslop-please-ts from a clone.
+The package name is `@graffhyrum/deslop-please-ts`. You run it from a clone. A `v*` tag publishes that name with npm Trusted Publishing.
 
 ## Quickstart
 
@@ -71,7 +71,7 @@ The commands do the following:
 
 ## What each check flags
 
-The check functions are in [`src/lint.ts`](src/lint.ts). The model they read is the `Model` type in [`src/model.ts`](src/model.ts). The reason for the defaults of 7 and 300 is in [the lint threshold research](docs/research/lint-thresholds.md).
+The check functions are in [`src/lint/checks.ts`](src/lint/checks.ts). The model they read is the `Model` type in [`src/model/types.ts`](src/model/types.ts). [`src/model/build.ts`](src/model/build.ts) builds that model. The reason for the defaults of 7 and 300 is in [the lint threshold research](docs/research/lint-thresholds.md).
 
 Each row is one check:
 
@@ -84,13 +84,11 @@ Each row is one check:
 | `wide-directory` | A directory has more direct child names than the held-in-mind limit. Those names come from included source paths. `wide-directory` does not check the project root.                                   |
 | `long-file`      | A source file has more lines than the `--max-lines` limit.                                                                                                                                            |
 
-deslop-please-ts skips a file when any path segment is `node_modules`, `dist`, `coverage`, `build`, `.git`, `scripts`, or `todo-app`. It also skips a path segment of two or more characters that starts with `.`. The sample app path includes `todo-app`, so a lint of this repository skips that app.
+deslop-please-ts skips a path when any segment is `node_modules`, `dist`, `coverage`, `build`, or `.git`. It also skips a path segment of two or more characters that starts with `.`. `wide-directory` does not flag the project root.
 
-A test file ends in `.test.ts` or `.spec.ts`, or it is under `__tests__/`. `field-leak` skips a use when the use or the property declaration is in a test file. `shallow-module` skips a caller and owner pair when either file is a test file. `long-file` skips a test file.
+`long-file` skips a test file and a declaration file. `isTestFile()` in [`test-file.ts`](test-file.ts) decides which paths are test files. The model omits declaration files.
 
-`long-file` skips a file whose base name is `cli.ts`, `lint.ts`, or `model.ts`. `field-leak` skips a property declared in a file with one of those base names. The model omits declaration files.
-
-`module-cycle` and `tangle` follow [`src/lint.ts`](src/lint.ts). They do not follow [GLOSSARY.md](GLOSSARY.md). [Issue 11](https://github.com/graffhyrum/deslop-please-ts/issues/11) tracks that gap.
+`module-cycle` and `tangle` follow [`src/lint/checks.ts`](src/lint/checks.ts). They do not follow [GLOSSARY.md](GLOSSARY.md). [Issue 11](https://github.com/graffhyrum/deslop-please-ts/issues/11) tracks that gap.
 
 ## Work on this repo
 
@@ -115,9 +113,9 @@ The scripts behave as follows:
 - `bun run typecheck` runs `bun check`.
 - `bun run lint` runs oxlint with `--type-aware`.
 - `bun run fmt` formats files with `bun fmt`.
-- `bun run vet` runs the steps in [`scripts/vet.ts`](scripts/vet.ts).
+- `bun run vet` runs the ten steps in [`scripts/vet.ts`](scripts/vet.ts): format, audit, typecheck, type-aware lint, coverage, stepdown-rule analyze, rule-validator, crap4ts, `bun bin/deslop.ts .`, and mutate4ts.
 
-`bun run vet` and the ratchet are described in [the compliance ratchet doc](docs/compliance-ratchet.md). Repository rules are in [AGENTS.md](AGENTS.md). The other scripts are in [`package.json`](package.json).
+Those steps are described in [the quality gate doc](docs/compliance-ratchet.md). Repository rules are in [AGENTS.md](AGENTS.md). The other scripts are in [`package.json`](package.json).
 
 ## License
 

@@ -132,6 +132,15 @@ test("main writes stderr on a bad path", () => {
   main(["/tmp/opencode/deslop-no-config-here"], recorded.io);
   expect(recorded.codes).toEqual([2]);
   expect(recorded.err.join("")).toContain("no tsconfig.json found");
+  expect(recorded.out).toEqual([]);
+});
+
+test("main writes nothing when the project is clean", () => {
+  const recorded = recordingIo();
+  main([CLEAN], recorded.io);
+  expect(recorded.codes).toEqual([0]);
+  expect(recorded.out).toEqual([]);
+  expect(recorded.err).toEqual([]);
 });
 
 test("numericFlag returns null for a missing flag", () => {
@@ -147,10 +156,20 @@ test("numericFlag rejects non-positive and non-numeric values", () => {
   expect(numericFlag(["--max-lines", "abc"], "--max-lines")).toBeNull();
 });
 
+test("numericFlag reads a positive value when the flag is first", () => {
+  expect(numericFlag(["--max-lines", "12"], "--max-lines")).toBe(12);
+});
+
 test("parseOptions falls back to defaults for absent flags", () => {
   const options = parseOptions([CLEAN]);
   expect(options.heldInMind).toBe(7);
   expect(options.maxLines).toBe(300);
+});
+
+test("parseOptions reads held-in-mind and max-lines", () => {
+  const options = parseOptions(["--held-in-mind", "3", "--max-lines", "40"]);
+  expect(options.heldInMind).toBe(3);
+  expect(options.maxLines).toBe(40);
 });
 
 test("usage lists all six checks", () => {

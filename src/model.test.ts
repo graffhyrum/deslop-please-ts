@@ -2,7 +2,8 @@ import { test, expect } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildModel, formatModel } from "./model.ts";
+import { buildModel, formatModel } from "./model/build.ts";
+import { ITEM_KINDS } from "./model/types.ts";
 
 const SAMPLE = path.resolve("tests/fixtures/sample");
 const ASSIGN = path.resolve("tests/fixtures/assign");
@@ -23,6 +24,12 @@ function refIn(
   );
 }
 
+test("item kinds name the declarations the model records", () => {
+  expect(ITEM_KINDS).toContain("field");
+  expect(ITEM_KINDS).toContain("type");
+  expect(ITEM_KINDS).not.toContain("method");
+});
+
 test("buildModel discovers the fixture modules", () => {
   const model = buildModel(SAMPLE);
   const paths = model.modules.map((m) => path.basename(m.path)).sort();
@@ -38,6 +45,16 @@ test("buildModel extracts items including classes, functions, fields, constants"
   expect(names).toContain("items");
   expect(names).toContain("count");
   expect(names).toContain("add");
+  expect(
+    model.items.every((item) =>
+      model.modules.some((module) => module.id === item.owner),
+    ),
+  ).toBe(true);
+  const store = model.items.find((i) => i.name === "Store");
+  const itemsField = model.items.find((i) => i.name === "items");
+  expect(store?.line).toBe(1);
+  expect(itemsField?.parent).toBe(store?.id);
+  expect(itemsField?.line).toBe(2);
 });
 
 test("buildModel records cross-file references", () => {
@@ -60,6 +77,8 @@ test("buildModel marks exported declarations", () => {
   const model = buildModel(SAMPLE);
   const doubleItem = model.items.find((i) => i.name === "double");
   const secretItem = model.items.find((i) => i.name === "secret");
+  const limitItem = model.items.find((i) => i.name === "LIMIT");
+  expect(limitItem?.exported).toBe(true);
   expect(doubleItem?.exported).toBe(true);
   expect(secretItem?.exported).toBe(false);
 });
@@ -149,6 +168,8 @@ test("buildModel records a dynamic import as a dynamic edge", () => {
   const model = buildModel(DYNAMIC);
   const edge = model.imports.find((e) => e.dynamic);
   expect(edge).toBeDefined();
+  expect(edge?.dynamic).toBe(true);
+  expect(edge?.typeOnly).toBe(false);
   const from = model.modules.find((m) => m.id === edge?.from);
   const to = model.modules.find((m) => m.id === edge?.to);
   expect(path.basename(from?.path ?? "")).toBe("main.ts");
@@ -159,6 +180,27 @@ test("buildModel names a field declared with a string literal", () => {
   const model = buildModel(NAMES);
   const name = model.items.find((i) => i.name === "stringField");
   expect(name?.kind).toBe("field");
+});
+
+test("buildModel does not treat an interface member or a type-alias member as a field", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deslop-iface-"));
+  try {
+    fs.writeFileSync(
+      path.join(dir, "tsconfig.json"),
+      '{ "compilerOptions": { "strict": true }, "include": ["box.ts"] }\n',
+    );
+    fs.writeFileSync(
+      path.join(dir, "box.ts"),
+      "export interface Box { value: number }\nexport type Bag = { count: number }\n",
+    );
+    const model = buildModel(dir);
+    const fields = model.items.filter((item) => item.kind === "field");
+    expect(fields).toEqual([]);
+    expect(model.items.some((item) => item.name === "Box")).toBe(true);
+    expect(model.items.some((item) => item.name === "Bag")).toBe(true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("buildModel keeps a quoted field name and skips a computed one", () => {
@@ -174,6 +216,12 @@ test("buildModel keeps a quoted field name and skips a computed one", () => {
 test("computeCopies marks an element-access key read as a copy", () => {
   const model = buildModel(COPIES);
   expect(refIn(model, "readByKey", "KEY")?.copies).toBe(true);
+  expect(refIn(model, "readByKey", "table")?.copies).toBe(false);
+});
+
+test("computeCopies marks the object of a field read as a non-copy", () => {
+  const model = buildModel(COPIES);
+  expect(refIn(model, "addAmount", "box")?.copies).toBe(false);
 });
 
 test("computeCopies marks an element-access key write as non-copy", () => {
@@ -190,3 +238,90 @@ test("computeCopies marks a field read in an arithmetic expression as a copy", (
   const model = buildModel(COPIES);
   expect(refIn(model, "addAmount", "amount")?.copies).toBe(true);
 });
+
+test("buildModel omits declaration files", () => {
+  const model = buildInTemp({
+    "value.ts": "export const value = 1;\n",
+    "extra.d.ts": "export declare const extra: number;\n",
+  });
+  const paths = model.modules.map((m) => path.basename(m.path));
+  expect(paths).toContain("value.ts");
+  expect(paths).not.toContain("extra.d.ts");
+});
+
+test("buildModel does not record an anonymous function as an item", () => {
+  const model = buildInTemp({
+    "anon.ts": "export default function () {\n  return 1;\n}\n",
+  });
+  expect(model.items.every((item) => item.name.length > 0)).toBe(true);
+});
+
+test("buildModel records a type-only import and a bare import", () => {
+  const model = buildInTemp({
+    "kinds.ts": "export type Id = string;\nexport const value = 1;\n",
+    "use.ts":
+      'import type { Id } from "./kinds.ts";\nimport "./kinds.ts";\nexport const id: Id = "a";\n',
+  });
+  const use = model.modules.find((module) => module.path.endsWith("use.ts"));
+  const edges = model.imports.filter((edge) => edge.from === use?.id);
+  const typeEdge = edges.find((edge) => edge.typeOnly);
+  const bareEdge = edges.find((edge) => edge.typeOnly === false);
+  expect(typeEdge?.typeOnly).toBe(true);
+  expect(typeEdge?.dynamic).toBe(false);
+  expect(bareEdge?.typeOnly).toBe(false);
+  expect(bareEdge?.dynamic).toBe(false);
+});
+
+test("buildModel records an initializer identifier that is not the declaration name", () => {
+  const model = buildInTemp({
+    "alias.ts": "export const other = 1;\nexport const alias = other;\n",
+  });
+  expect(refIn(model, "alias", "other")).toBeDefined();
+});
+
+test("buildModel does not record a declaration name as a reference to itself", () => {
+  const model = buildInTemp({
+    "kinds.ts": [
+      "export class C {",
+      "  m(): void {}",
+      "  get g(): number { return 1 }",
+      "  set s(v: number) {}",
+      "  p: number = 1",
+      "}",
+      "export interface I {",
+      "  im(): void",
+      "  ip: number",
+      "}",
+      "export type T = { tp: number }",
+      "export enum E { A }",
+      "export function f(): void {}",
+      "export const v = 1",
+      "",
+    ].join("\n"),
+  });
+  for (const name of ["C", "m", "g", "s", "p", "I", "im", "T", "E", "f", "v"]) {
+    const item = model.items.find((candidate) => candidate.name === name);
+    expect(item).toBeDefined();
+    const self = model.references.find(
+      (reference) =>
+        reference.item === item?.id && reference.line === item?.line,
+    );
+    expect(self).toBeUndefined();
+  }
+});
+
+function buildInTemp(files: Readonly<Record<string, string>>) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deslop-model-"));
+  fs.writeFileSync(
+    path.join(dir, "tsconfig.json"),
+    '{ "compilerOptions": { "strict": true }, "include": ["*.ts", "*.d.ts"] }\n',
+  );
+  for (const [name, text] of Object.entries(files)) {
+    fs.writeFileSync(path.join(dir, name), text);
+  }
+  try {
+    return buildModel(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
