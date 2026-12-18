@@ -3,6 +3,14 @@
 # Jetbrains
 .idea
 
+# editor and agent leftovers
+.cursor/*
+!.cursor/hooks.json
+.opencode/
+.agents/
+.cass/
+.vscode/
+
 # dependencies
 /node_modules
 **/node_modules
@@ -17,6 +25,7 @@ package-lock.json
 /coverage
 /test-results
 /playwright-report
+.vet-metrics.jsonl
 
 # next.js
 /.next/

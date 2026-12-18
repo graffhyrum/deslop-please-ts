@@ -1,4 +1,13 @@
-# ts-template
+# @graffhyrum/deslop-please-ts
+
+## 1.0.0
+
+### Major Changes
+
+- Graduate the standalone package from 0.4.0 to 1.0.0 and publish it as `@graffhyrum/deslop-please-ts`.
+- Replace the quality gate with ten steps: format, audit, typecheck, type-aware lint, coverage, stepdown-rule analyze, rule-validator, crap4ts, this repository's local CLI, and mutate4ts on the product source.
+- Publish from a `v*` tag with npm Trusted Publishing. Stage files for the pre-commit gates with `@graffhyrum/file-selector`.
+- Treat class properties as fields. Interface members and type-alias members are not fields.
 
 ## 0.4.0
 

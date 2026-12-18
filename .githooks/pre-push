@@ -1,0 +1,4 @@
+#!/usr/bin/env bun
+import { runFullHook } from "../scripts/gate/full-hook.ts";
+
+process.exit(await runFullHook("pre-push"));

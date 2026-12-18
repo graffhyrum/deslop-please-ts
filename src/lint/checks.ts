@@ -1,114 +1,49 @@
 import path from "node:path";
-import type { Item, Model, ModuleId, Reference } from "./model.ts";
-import { isTestFile } from "../test-file.ts";
+import type { Item, Model, ModuleId, Reference } from "../model/types.ts";
+import { isTestFile } from "../../test-file.ts";
+import { stronglyConnectedComponents } from "./graph.ts";
+import type { Diagnostic, LintOptions } from "./types.ts";
 
-export type Check =
-  | "module-cycle"
-  | "tangle"
-  | "field-leak"
-  | "shallow-module"
-  | "wide-directory"
-  | "long-file";
-
-export type Diagnostic = {
-  readonly code: Check;
-  readonly message: string;
-  readonly file: string;
-  readonly line: number;
-  readonly column: number;
-  readonly notes: readonly string[];
-};
-
-export type LintOptions = {
-  readonly heldInMind: number;
-  readonly maxLines: number;
-  readonly excluded: readonly string[];
-};
-
-export const DEFAULT_OPTIONS: LintOptions = {
-  heldInMind: 7,
-  maxLines: 300,
-  excluded: ["node_modules", "dist", "coverage", "build", ".git"],
-};
-
-export const CHECKS: readonly Check[] = [
-  "module-cycle",
-  "tangle",
-  "field-leak",
-  "shallow-module",
-  "wide-directory",
-  "long-file",
-];
-
-export function runLints(
-  model: Model,
-  options: LintOptions,
-): readonly Diagnostic[] {
-  const found: Diagnostic[] = [
-    ...moduleCycle(model, options),
-    ...tangle(model, options),
-    ...fieldLeak(model, options),
-    ...shallowModule(model, options),
-    ...wideDirectory(model, options),
-    ...longFile(model, options),
-  ];
-  return found.sort((a, b) => {
-    if (a.file !== b.file) return a.file < b.file ? -1 : 1;
-    if (a.line !== b.line) return a.line - b.line;
-    return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
-  });
-}
-
-export function formatDiagnostics(diagnostics: readonly Diagnostic[]): string {
-  const lines: string[] = [];
-  for (const d of diagnostics) {
-    lines.push(`error[${d.code}]: ${d.message}`);
-    lines.push(`  --> ${d.file}:${d.line}:${d.column}`);
-    for (const note of d.notes) lines.push(`  = note: ${note}`);
-    lines.push("");
-  }
-  return lines.join("\n");
-}
-
-function moduleCycle(model: Model, options: LintOptions): Diagnostic[] {
-  const adjacency = new Map<number, number[]>();
-  for (const m of model.modules) adjacency.set(m.id, []);
+export function moduleCycle(model: Model, options: LintOptions): Diagnostic[] {
+  const adjacency = new Map<number, Set<number>>();
+  for (const m of model.modules) adjacency.set(m.id, new Set());
   const selfLoops = new Set<number>();
   for (const edge of model.imports) {
     if (edge.typeOnly) continue;
     if (edge.from === edge.to) selfLoops.add(edge.from);
     const neighbours = adjacency.get(edge.from);
-    if (neighbours && !neighbours.includes(edge.to)) neighbours.push(edge.to);
+    if (neighbours !== undefined) neighbours.add(edge.to);
   }
 
   const components = stronglyConnectedComponents(
     model.modules.map((m) => m.id),
-    adjacency,
+    asLists(adjacency),
   );
   const out: Diagnostic[] = [];
   for (const component of components) {
+    const head = firstNumber(component);
     const cyclic =
-      component.length > 1 ||
-      (component.length === 1 && selfLoops.has(component[0] ?? -1));
+      component.length > 1 || (component.length === 1 && selfLoops.has(head));
     if (!cyclic) continue;
     const names = component.map((id) => relative(model, modulePath(model, id)));
     names.sort();
-    if (isExcluded(modulePath(model, component[0] ?? -1), options)) continue;
+    const file = firstString(names);
+    if (isExcluded(modulePath(model, head), options)) continue;
     out.push({
       code: "module-cycle",
       message: `${names.length} modules form an import cycle`,
-      file: names[0] ?? relative(model, model.root),
+      file,
       line: 1,
       column: 1,
-      notes: [`cycle: ${names.join(" -> ")} -> ${names[0]}`],
+      notes: [`cycle: ${names.join(" -> ")} -> ${file}`],
     });
   }
   return out;
 }
 
-function tangle(model: Model, options: LintOptions): Diagnostic[] {
-  const adjacency = new Map<number, number[]>();
-  for (const item of model.items) adjacency.set(item.id, []);
+export function tangle(model: Model, options: LintOptions): Diagnostic[] {
+  const adjacency = new Map<number, Set<number>>();
+  for (const item of model.items) adjacency.set(item.id, new Set());
   for (const ref of model.references) {
     if (ref.holder === null) continue;
     const target = itemById(model, ref.item);
@@ -117,12 +52,12 @@ function tangle(model: Model, options: LintOptions): Diagnostic[] {
     if (!holder) continue;
     if (target.owner === ref.from && holder.owner === ref.from) continue;
     const neighbours = adjacency.get(ref.holder);
-    if (neighbours && !neighbours.includes(ref.item)) neighbours.push(ref.item);
+    if (neighbours !== undefined) neighbours.add(ref.item);
   }
 
   const components = stronglyConnectedComponents(
     model.items.map((i) => i.id),
-    adjacency,
+    asLists(adjacency),
   );
   const out: Diagnostic[] = [];
   for (const component of components) {
@@ -133,8 +68,9 @@ function tangle(model: Model, options: LintOptions): Diagnostic[] {
       if (item) owners.add(item.owner);
     }
     if (owners.size < 2) continue;
-    const first = itemById(model, component[0] ?? -1);
-    if (!first || isExcluded(first.file, options)) continue;
+    const head = firstNumber(component);
+    const first = itemById(model, head);
+    if (first === undefined || isExcluded(first.file, options)) continue;
     out.push({
       code: "tangle",
       message: `${component.length} items mutually reference each other across ${owners.size} modules`,
@@ -147,11 +83,11 @@ function tangle(model: Model, options: LintOptions): Diagnostic[] {
   return out;
 }
 
-function fieldLeak(model: Model, options: LintOptions): Diagnostic[] {
+export function fieldLeak(model: Model, options: LintOptions): Diagnostic[] {
   const byField = new Map<number, Reference[]>();
   for (const ref of model.references) {
     const item = itemById(model, ref.item);
-    if (!item || item.kind !== "field") continue;
+    if (item === undefined || item.kind !== "field") continue;
     if (item.owner === ref.from) continue;
     const existing = byField.get(item.id) ?? [];
     existing.push(ref);
@@ -161,7 +97,7 @@ function fieldLeak(model: Model, options: LintOptions): Diagnostic[] {
   const out: Diagnostic[] = [];
   for (const [id, refs] of byField) {
     const item = itemById(model, id);
-    if (!item || isExcluded(item.file, options)) continue;
+    if (item === undefined || isExcluded(item.file, options)) continue;
     const places = refs
       .map((r) => `${relative(model, r.file)}:${r.line}`)
       .sort();
@@ -181,11 +117,14 @@ function fieldLeak(model: Model, options: LintOptions): Diagnostic[] {
   return out;
 }
 
-function shallowModule(model: Model, options: LintOptions): Diagnostic[] {
+export function shallowModule(
+  model: Model,
+  options: LintOptions,
+): Diagnostic[] {
   const learned = new Map<string, Set<number>>();
   for (const ref of model.references) {
     const item = itemById(model, ref.item);
-    if (!item || !item.exported) continue;
+    if (item === undefined || item.exported === false) continue;
     if (item.owner === ref.from) continue;
     const key = `${ref.from}:${item.owner}`;
     const set = learned.get(key) ?? new Set<number>();
@@ -196,9 +135,9 @@ function shallowModule(model: Model, options: LintOptions): Diagnostic[] {
   const out: Diagnostic[] = [];
   for (const [key, set] of learned) {
     if (set.size <= options.heldInMind) continue;
-    const [callerId, ownerId] = key.split(":").map(Number);
-    const caller = modulePath(model, callerId ?? -1);
-    const owner = modulePath(model, ownerId ?? -1);
+    const colon = key.indexOf(":");
+    const caller = modulePath(model, Number(key.slice(0, colon)));
+    const owner = modulePath(model, Number(key.slice(colon + 1)));
     if (isExcluded(owner, options)) continue;
     out.push({
       code: "shallow-module",
@@ -215,12 +154,15 @@ function shallowModule(model: Model, options: LintOptions): Diagnostic[] {
   return out;
 }
 
-function wideDirectory(model: Model, options: LintOptions): Diagnostic[] {
+export function wideDirectory(
+  model: Model,
+  options: LintOptions,
+): Diagnostic[] {
   const children = new Map<string, Set<string>>();
   for (const m of model.modules) {
     if (isExcluded(m.path, options)) continue;
     const rel = path.relative(model.root, m.path);
-    const segments = rel.split(/[\\/]/).filter((s) => s.length > 0);
+    const segments = rel.split(/[\\/]/).filter((s) => s !== "");
     let dir = model.root;
     for (const segment of segments) {
       const kids = children.get(dir) ?? new Set<string>();
@@ -251,7 +193,7 @@ function wideDirectory(model: Model, options: LintOptions): Diagnostic[] {
   return out;
 }
 
-function longFile(model: Model, options: LintOptions): Diagnostic[] {
+export function longFile(model: Model, options: LintOptions): Diagnostic[] {
   const out: Diagnostic[] = [];
   for (const m of model.modules) {
     if (m.lines <= options.maxLines) continue;
@@ -271,52 +213,24 @@ function longFile(model: Model, options: LintOptions): Diagnostic[] {
   return out;
 }
 
-function stronglyConnectedComponents(
-  nodes: readonly number[],
-  adjacency: ReadonlyMap<number, readonly number[]>,
-): number[][] {
-  const index = new Map<number, number>();
-  const low = new Map<number, number>();
-  const onStack = new Set<number>();
-  const stack: number[] = [];
-  const result: number[][] = [];
-  let counter = 0;
+export function firstNumber(values: readonly number[]): number {
+  for (const value of values) return value;
+  throw new Error("missing number");
+}
 
-  function visit(v: number): void {
-    index.set(v, counter);
-    low.set(v, counter);
-    counter += 1;
-    stack.push(v);
-    onStack.add(v);
-    for (const w of adjacency.get(v) ?? []) {
-      if (!index.has(w)) {
-        visit(w);
-        low.set(v, Math.min(low.get(v) ?? 0, low.get(w) ?? 0));
-      } else if (onStack.has(w)) {
-        low.set(v, Math.min(low.get(v) ?? 0, index.get(w) ?? 0));
-      }
-    }
-    if (low.get(v) === index.get(v)) {
-      const component: number[] = [];
-      while (stack.length > 0) {
-        const w = stack.pop();
-        if (w === undefined) break;
-        onStack.delete(w);
-        component.push(w);
-        if (w === v) break;
-      }
-      result.push(component);
-    }
-  }
-
-  for (const v of nodes) {
-    if (!index.has(v)) visit(v);
-  }
-  return result;
+export function firstString(values: readonly string[]): string {
+  for (const value of values) return value;
+  throw new Error("missing string");
 }
 
 function itemById(model: Model, id: number): Item | undefined {
   return model.items.find((i) => i.id === id);
+}
+
+function asLists(
+  adjacency: ReadonlyMap<number, ReadonlySet<number>>,
+): Map<number, number[]> {
+  return new Map([...adjacency].map(([id, next]) => [id, [...next]]));
 }
 
 function modulePath(model: Model, id: ModuleId): string {
@@ -325,14 +239,16 @@ function modulePath(model: Model, id: ModuleId): string {
 
 function relative(model: Model, file: string): string {
   const rel = path.relative(model.root, file);
-  return rel.length === 0 ? path.basename(file) : rel;
+  return rel === "" ? path.basename(file) : rel;
 }
 
 function isExcluded(file: string, options: LintOptions): boolean {
-  const segments = file.split(/[\\/]/);
-  for (const segment of segments) {
-    if (options.excluded.includes(segment)) return true;
-    if (segment.startsWith(".") && segment.length > 1) return true;
-  }
-  return false;
+  return file
+    .split(/[\\/]/)
+    .some((segment) => excludedSegment(segment, options));
+}
+
+function excludedSegment(segment: string, options: LintOptions): boolean {
+  if (options.excluded.includes(segment)) return true;
+  return segment.startsWith(".") && segment.length > 1;
 }
