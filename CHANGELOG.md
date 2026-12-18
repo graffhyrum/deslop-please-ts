@@ -1,5 +1,20 @@
 # @graffhyrum/deslop-please-ts
 
+## 1.1.0
+
+### Minor Changes
+
+- bd8a05a: Add the compliance ratchet tooling and documentation.
+  ---
+
+### Patch Changes
+
+- bd8a05a: Move the process launch out of the test body in src/index.test.ts.
+  ---
+- bd8a05a: Configure oxlint with the landmines plugin and remove the verify-todo skill.
+  ---
+- 8b8aa4c: Upgrade TypeScript, Changesets, landmines, dependency-cruiser, oxlint, and oxlint-tsgolint.
+
 ## 1.0.0
 
 ### Major Changes
