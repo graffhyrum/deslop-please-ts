@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { capture } from "../capture.ts";
 import { fullHookMetric, isFullHook } from "./full-hook.ts";
 import { appendMetric, type PreCommitMetric } from "./metrics.ts";
 import {
@@ -247,6 +248,18 @@ async function runCommit(dirty: boolean): Promise<HookRun> {
   await Bun.write(path.join(dir, "file.ts"), "export const value = 2;\n");
   return runHook(dir);
 }
+
+test("capture resolves a local bin without it on the inherited PATH", async () => {
+  const inherited = (process.env.PATH ?? "")
+    .split(path.delimiter)
+    .filter((entry) => path.resolve(entry) !== bins)
+    .join(path.delimiter);
+  const result = await capture(["file-selector", "--help"], {
+    env: { PATH: inherited },
+  });
+  expect(result.exitCode).toBe(0);
+  expect(result.stdout).toContain("Usage: file-selector");
+});
 
 async function emptyDir(prefix: string): Promise<string> {
   const dir = await mkdtemp(path.join(tmpdir(), `${prefix}XXXXXX`));
