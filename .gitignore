@@ -6,7 +6,6 @@
 # editor and agent leftovers
 .cursor/*
 !.cursor/hooks.json
-.opencode/
 .agents/
 .cass/
 .vscode/
