@@ -1,5 +1,17 @@
 # @graffhyrum/deslop-please-ts
 
+## 1.2.0
+
+### Minor Changes
+
+- a70aa05: Add a cancellable parallel gate engine with structured step outcomes and terminal reporting.
+- 8c799c2: Document the nine-step parallel vet gate and ad-hoc mutation testing.
+- f1954b5: Run nine vet checks with independent gates in parallel, coverage-gated crap4ts, and mutation testing as an ad-hoc script.
+
+### Patch Changes
+
+- f33f413: Include the new vet gate sources in formatting, coverage, and stepdown configuration.
+
 ## 1.1.0
 
 ### Minor Changes
