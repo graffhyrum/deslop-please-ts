@@ -1,6 +1,6 @@
 # Quality gate
 
-`bun run vet` is the completion gate. It runs every step in `scripts/vet.ts` and fails when any step fails. The order is:
+`bun run vet` is the completion gate. It runs every step in `vet-steps.ts` and fails when any step fails. The order is:
 
 1. `bun fmt`
 2. `bun audit`
@@ -11,7 +11,8 @@
 7. `rule-validator`
 8. `crap4ts` against `coverage/lcov.info`
 9. `bun bin/deslop.ts .` (this repository's local CLI)
-10. `mutate4ts` on the product source
+
+Mutation testing is not part of the vet gate. Run it ad hoc with `bun run mutate4ts`, which mutates the product source and checks that the tests kill each mutant.
 
 The compliance ratchet graduated at a zero baseline. `vet-ratchet.json` and the ratchet scripts are gone. Do not add a baseline that records surviving mutations or CRAP scores.
 

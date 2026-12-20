@@ -19,14 +19,14 @@
 
 **Why use deslop-please-ts?**
 
-| Feature                  | What you get                                                                                                                                                                             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Six architectural checks | Cycles, tangles, field leaks, shallow modules, wide directories, long files                                                                                                              |
-| Whole-program model      | Built from the TypeScript compiler API, not from text matching — see the [compiler API research note](docs/research/ts-compiler-api-model.md)                                            |
-| Tunable thresholds       | `--held-in-mind` (default 7) and `--max-lines` (default 300), explained in the [threshold research note](docs/research/lint-thresholds.md)                                               |
-| Model inspection         | `--model` prints the extracted model and exits 0                                                                                                                                         |
-| Quiet success            | A clean project writes nothing and exits 0                                                                                                                                               |
-| Ten-step gate            | `bun run vet` runs format, audit, typecheck, lint, coverage, stepdown, rule-validator, crap4ts, this repo's CLI, and mutate4ts — see the [quality gate note](docs/compliance-ratchet.md) |
+| Feature                  | What you get                                                                                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Six architectural checks | Cycles, tangles, field leaks, shallow modules, wide directories, long files                                                                                                   |
+| Whole-program model      | Built from the TypeScript compiler API, not from text matching — see the [compiler API research note](docs/research/ts-compiler-api-model.md)                                 |
+| Tunable thresholds       | `--held-in-mind` (default 7) and `--max-lines` (default 300), explained in the [threshold research note](docs/research/lint-thresholds.md)                                    |
+| Model inspection         | `--model` prints the extracted model and exits 0                                                                                                                              |
+| Quiet success            | A clean project writes nothing and exits 0                                                                                                                                    |
+| Nine-step gate           | `bun run vet` runs format, audit, typecheck, lint, coverage, stepdown, rule-validator, crap4ts, and this repo's CLI — see the [quality gate note](docs/compliance-ratchet.md) |
 
 ## Quick example
 
@@ -160,7 +160,7 @@ These codes are defined in `usage()` in [src/cli.ts](src/cli.ts).
 
 ## Develop
 
-`bun run vet` runs [scripts/vet.ts](scripts/vet.ts). The order is format, audit, typecheck, type-aware lint, coverage, stepdown-rule analyze, rule-validator, crap4ts, `bun bin/deslop.ts .`, and mutate4ts on the product source. Each step prints a `vet: <step> running` line before it starts. `--quiet` hides that progress. `--json` hides it and emits one report line. `--help` prints usage and exits 0.
+`bun run vet` runs [scripts/vet.ts](scripts/vet.ts). Formatting prepares serially, then audit, typecheck, type-aware lint, coverage, stepdown-rule analyze, rule-validator, and `bun bin/deslop.ts .` run in parallel. `crap4ts` waits for coverage. Mutation testing is not part of the gate; run it ad hoc with `bun run mutate4ts`. A terminal shows one row per check with its status and elapsed time; CI, `NO_COLOR`, or `--quiet` print one line per transition with no color. `--json` emits one report line, `--all` keeps going after a failure, and `--help` prints usage and exits 0.
 
 `.githooks/pre-commit` is a Bun script. It refuses a partial stage, asks `@graffhyrum/file-selector --staged` for staged paths, and runs `fmt --check`, `oxlint --type-aware`, `stepdown-rule`, and `rule-validator` on those paths. `.githooks/pre-push` and `.githooks/pre-merge-commit` run `bun run vet`. `bun install` sets `core.hooksPath` to `.githooks`. Setup is in [the quality gate note](docs/compliance-ratchet.md).
 

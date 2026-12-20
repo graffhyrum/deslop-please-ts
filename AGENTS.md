@@ -12,7 +12,7 @@ This repo is the standalone package `@graffhyrum/deslop-please-ts`, a TypeScript
 - `bun run typecheck` - Type-check with `bun check`
 - `bun run lint` - Lint with oxlint (type-aware)
 - `bun run fmt` - Format with `bun fmt`
-- `bun run vet` - Ten-step quality gate, in this order: `bun fmt`, `bun audit`, `bun check`, `bun lint --type-aware`, `AGENT=1 bun test --coverage` (100% function and line coverage), `stepdown-rule analyze`, `rule-validator`, `crap4ts`, this repo's local CLI (`bun bin/deslop.ts .`), `mutate4ts` on the product source. `--quiet` hides step progress. `--json` prints one report. `--help` prints usage and exits 0.
+- `bun run vet` - Nine-step quality gate: `fmt` (`bun fmt`) prepares serially; audit, typecheck (`bun check`), type-aware lint, coverage (`AGENT=1 bun test --coverage`, 100% function and line coverage), stepdown, rule-validator, and this repo's CLI (`bun bin/deslop.ts .`) run in parallel; `crap4ts` waits for coverage. Mutation testing is ad hoc: `bun run mutate4ts`. `--quiet` hides step progress, `--json` prints one report, `--all` continues past a failure, `--help` prints usage and exits 0.
 
 ## Code Style
 
