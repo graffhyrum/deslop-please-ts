@@ -3,6 +3,8 @@ import { capture, type Capture } from "../capture.ts";
 const PATTERNS = [
   "src/**/*.ts",
   "scripts/**/*.ts",
+  "vet/**/*.ts",
+  "vet-steps.ts",
   "config.ts",
   "test-file.ts",
 ] as const;

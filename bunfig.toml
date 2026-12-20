@@ -5,6 +5,8 @@ coveragePathIgnorePatterns = [
   "src/client.ts",
   "**/*.spec.ts",
   "scripts/**",
+  "vet/**",
+  "vet-steps.ts",
   "node_modules/**",
   "dist/**",
 ]

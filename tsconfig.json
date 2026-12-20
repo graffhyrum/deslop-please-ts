@@ -27,5 +27,5 @@
     "noPropertyAccessFromIndexSignature": false,
     "types": ["bun"]
   },
-  "include": ["src/**/*", "scripts/**/*", "*.ts"]
+  "include": ["src/**/*", "scripts/**/*", "vet/**/*", "*.ts"]
 }
