@@ -394,7 +394,10 @@ test("TTY mode renders a colored frame with glyphs and elapsed time", async () =
     nowNs: () => 0,
     tickIntervalMs: 10_000,
   });
-  await runGate([concurrent("check")], { onEvent: reporter.onEvent });
+  await runGate([concurrent("check")], {
+    onEvent: reporter.onEvent,
+    nowNs: () => 0,
+  });
   reporter.dispose();
   expect(stream.text).toContain("\x1b[?25l");
   expect(stream.text).toContain("\x1b[32m");
