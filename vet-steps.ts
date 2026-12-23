@@ -65,8 +65,8 @@ export const steps: readonly VetStep[] = [
     label: "rule-validator",
     kind: "concurrent",
     argv: ["bun", "run", "rule-validator"],
-    rule: "Every rule in AGENTS.md has an enforcer.",
-    fix: "Add the missing enforcer or update the rule table.",
+    rule: "Custom rv/* rules from @graffhyrum/rule-validator pass.",
+    fix: "Fix the rv/* finding bun lint reports.",
   },
   {
     id: "crap4ts",

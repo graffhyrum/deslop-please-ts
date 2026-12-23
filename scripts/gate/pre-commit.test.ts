@@ -49,7 +49,7 @@ afterAll(async () => {
   for (const dir of dirs) await rm(dir, { recursive: true, force: true });
 });
 
-test("staged checks are fmt, oxlint, stepdown, and rule-validator", () => {
+test("staged checks are fmt, oxlint, and stepdown", () => {
   const commands = commandsFor(
     ["src/cli.ts", "README.md"],
     "/tmp/files.txt",
@@ -59,7 +59,6 @@ test("staged checks are fmt, oxlint, stepdown, and rule-validator", () => {
     "fmt",
     "oxlint",
     "stepdown",
-    "rule-validator",
   ]);
   expect(commands[0]?.argv).toEqual([
     "bun",
@@ -70,7 +69,13 @@ test("staged checks are fmt, oxlint, stepdown, and rule-validator", () => {
     "src/cli.ts",
     "README.md",
   ]);
-  expect(commands[1]?.argv).toEqual(["oxlint", "--type-aware", "src/cli.ts"]);
+  expect(commands[1]?.argv).toEqual([
+    "bun",
+    "lint",
+    "--no-script",
+    "--type-aware",
+    "src/cli.ts",
+  ]);
   for (const command of commands.slice(2)) {
     expect(command.argv).toContain("--files-from");
     expect(command.argv).toContain("/tmp/files.txt");

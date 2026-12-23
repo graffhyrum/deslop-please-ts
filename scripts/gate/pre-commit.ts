@@ -226,15 +226,11 @@ export function commandsFor(
   commands.push(
     {
       label: "oxlint",
-      argv: ["oxlint", "--type-aware", ...sources],
+      argv: ["bun", "lint", "--no-script", "--type-aware", ...sources],
     },
     {
       label: "stepdown",
       argv: ["stepdown-rule", "analyze", "--files-from", filesPath, ...renames],
-    },
-    {
-      label: "rule-validator",
-      argv: ["rule-validator", "--files-from", filesPath, ...renames],
     },
   );
   return commands;

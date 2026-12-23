@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import fs from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { buildModel, formatModel } from "./model/build.ts";
@@ -159,16 +159,16 @@ test("buildModel reports a missing tsconfig clearly", () => {
   );
 });
 
-test("buildModel reports a tsconfig it cannot parse", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deslop-bad-config-"));
+test("buildModel reports a tsconfig it cannot parse", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "deslop-bad-config-"));
   try {
-    fs.writeFileSync(
+    await Bun.write(
       path.join(dir, "tsconfig.json"),
       '{\n  "compilerOptions": { "target": "ES2022" },\n  "include": ["*.ts"\n}\n',
     );
     expect(() => buildModel(dir)).toThrow(/expected/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true });
   }
 });
 
@@ -202,14 +202,14 @@ test("buildModel names a field declared with a string literal", () => {
   expect(name?.kind).toBe("field");
 });
 
-test("buildModel does not treat an interface member or a type-alias member as a field", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deslop-iface-"));
+test("buildModel does not treat an interface member or a type-alias member as a field", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "deslop-iface-"));
   try {
-    fs.writeFileSync(
+    await Bun.write(
       path.join(dir, "tsconfig.json"),
       '{ "compilerOptions": { "strict": true }, "include": ["box.ts"] }\n',
     );
-    fs.writeFileSync(
+    await Bun.write(
       path.join(dir, "box.ts"),
       "export interface Box { value: number }\nexport type Bag = { count: number }\n",
     );
@@ -219,7 +219,7 @@ test("buildModel does not treat an interface member or a type-alias member as a 
     expect(model.items.some((item) => item.name === "Box")).toBe(true);
     expect(model.items.some((item) => item.name === "Bag")).toBe(true);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true });
   }
 });
 
@@ -259,8 +259,8 @@ test("computeCopies marks a field read in an arithmetic expression as a copy", (
   expect(refIn(model, "addAmount", "amount")?.copies).toBe(true);
 });
 
-test("buildModel omits declaration files", () => {
-  const model = buildInTemp({
+test("buildModel omits declaration files", async () => {
+  const model = await buildInTemp({
     "value.ts": "export const value = 1;\n",
     "extra.d.ts": "export declare const extra: number;\n",
   });
@@ -269,15 +269,15 @@ test("buildModel omits declaration files", () => {
   expect(paths).not.toContain("extra.d.ts");
 });
 
-test("buildModel does not record an anonymous function as an item", () => {
-  const model = buildInTemp({
+test("buildModel does not record an anonymous function as an item", async () => {
+  const model = await buildInTemp({
     "anon.ts": "export default function () {\n  return 1;\n}\n",
   });
   expect(model.items.every((item) => item.name.length > 0)).toBe(true);
 });
 
-test("buildModel records a type-only import and a bare import", () => {
-  const model = buildInTemp({
+test("buildModel records a type-only import and a bare import", async () => {
+  const model = await buildInTemp({
     "kinds.ts": "export type Id = string;\nexport const value = 1;\n",
     "use.ts":
       'import type { Id } from "./kinds.ts";\nimport "./kinds.ts";\nexport const id: Id = "a";\n',
@@ -292,15 +292,15 @@ test("buildModel records a type-only import and a bare import", () => {
   expect(bareEdge?.dynamic).toBe(false);
 });
 
-test("buildModel records an initializer identifier that is not the declaration name", () => {
-  const model = buildInTemp({
+test("buildModel records an initializer identifier that is not the declaration name", async () => {
+  const model = await buildInTemp({
     "alias.ts": "export const other = 1;\nexport const alias = other;\n",
   });
   expect(refIn(model, "alias", "other")).toBeDefined();
 });
 
-test("buildModel does not record a declaration name as a reference to itself", () => {
-  const model = buildInTemp({
+test("buildModel does not record a declaration name as a reference to itself", async () => {
+  const model = await buildInTemp({
     "kinds.ts": [
       "export class C {",
       "  m(): void {}",
@@ -330,18 +330,18 @@ test("buildModel does not record a declaration name as a reference to itself", (
   }
 });
 
-function buildInTemp(files: Readonly<Record<string, string>>) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deslop-model-"));
-  fs.writeFileSync(
+async function buildInTemp(files: Readonly<Record<string, string>>) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "deslop-model-"));
+  await Bun.write(
     path.join(dir, "tsconfig.json"),
     '{ "compilerOptions": { "strict": true }, "include": ["*.ts", "*.d.ts"] }\n',
   );
   for (const [name, text] of Object.entries(files)) {
-    fs.writeFileSync(path.join(dir, name), text);
+    await Bun.write(path.join(dir, name), text);
   }
   try {
     return buildModel(dir);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true });
   }
 }
