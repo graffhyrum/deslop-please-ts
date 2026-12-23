@@ -2,7 +2,7 @@ import path from "node:path";
 import { itemAt, moduleAt } from "../model/query.ts";
 import type { Model, ModuleId, Reference } from "../model/types.ts";
 import { isTestFile } from "../../test-file.ts";
-import { stronglyConnectedComponents } from "./graph.ts";
+import { stronglyConnectedComponentsFromNeighbours } from "./graph.ts";
 import type { Diagnostic, LintOptions } from "./types.ts";
 
 export function moduleCycle(model: Model, options: LintOptions): Diagnostic[] {
@@ -16,9 +16,9 @@ export function moduleCycle(model: Model, options: LintOptions): Diagnostic[] {
     if (neighbours !== undefined) neighbours.add(edge.to);
   }
 
-  const components = stronglyConnectedComponents(
+  const components = stronglyConnectedComponentsFromNeighbours(
     model.modules.map((m) => m.id),
-    asLists(adjacency),
+    (id) => adjacency.get(id) ?? [],
   );
   const out: Diagnostic[] = [];
   for (const component of components) {
@@ -56,9 +56,9 @@ export function tangle(model: Model, options: LintOptions): Diagnostic[] {
     if (neighbours !== undefined) neighbours.add(ref.item);
   }
 
-  const components = stronglyConnectedComponents(
+  const components = stronglyConnectedComponentsFromNeighbours(
     model.items.map((i) => i.id),
-    asLists(adjacency),
+    (id) => adjacency.get(id) ?? [],
   );
   const out: Diagnostic[] = [];
   for (const component of components) {
@@ -222,12 +222,6 @@ export function firstNumber(values: readonly number[]): number {
 export function firstString(values: readonly string[]): string {
   for (const value of values) return value;
   throw new Error("missing string");
-}
-
-function asLists(
-  adjacency: ReadonlyMap<number, ReadonlySet<number>>,
-): Map<number, number[]> {
-  return new Map([...adjacency].map(([id, next]) => [id, [...next]]));
 }
 
 function modulePath(model: Model, id: ModuleId): string {
