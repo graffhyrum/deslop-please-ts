@@ -1,5 +1,11 @@
 # @graffhyrum/deslop-please-ts
 
+## 1.2.1
+
+### Patch Changes
+
+- 4b571d1: Precompute O(1) `itemById` and `moduleById` indexes in `composeModel`, unify Tarjan strongly connected component detection in `src/lint/graph.ts`, and split `src/lint.test.ts` into per-check test files.
+
 ## 1.2.0
 
 ### Minor Changes
