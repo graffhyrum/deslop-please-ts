@@ -1,3 +1,14 @@
+export function stronglyConnectedComponentsFromNeighbours(
+  nodes: readonly number[],
+  neighboursOf: (node: number) => Iterable<number>,
+): number[][] {
+  const adjacency = new Map<number, number[]>();
+  for (const node of nodes) {
+    adjacency.set(node, [...neighboursOf(node)]);
+  }
+  return stronglyConnectedComponents(nodes, adjacency);
+}
+
 export function stronglyConnectedComponents(
   nodes: readonly number[],
   adjacency: ReadonlyMap<number, readonly number[]>,
