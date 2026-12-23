@@ -46,6 +46,16 @@ test("buildModel discovers the fixture modules", () => {
   expect(paths).toEqual(["helper.ts", "main.ts"]);
 });
 
+test("buildModel indexes every module and item by id", () => {
+  const model = modelFor(SAMPLE);
+  for (const module of model.modules) {
+    expect(model.moduleById.get(module.id)).toEqual(module);
+  }
+  for (const item of model.items) {
+    expect(model.itemById.get(item.id)).toEqual(item);
+  }
+});
+
 test("buildModel extracts items including classes, functions, fields, constants", () => {
   const model = modelFor(SAMPLE);
   const names = model.items.map((i) => i.name);

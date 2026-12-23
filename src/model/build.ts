@@ -1,6 +1,7 @@
 import * as ts from "typescript";
 import path from "node:path";
 import { collectImports, collectItems, collectReferences } from "./collect.ts";
+import { composeModel } from "./query.ts";
 import type { ImportEdge, Item, Model, Reference } from "./types.ts";
 
 export function buildModel(root: string): Model {
@@ -94,7 +95,7 @@ function assemble(
     if (moduleId === undefined) continue;
     collectImports(sf, moduleId, checker, pathToModule, imports);
   }
-  return { root, modules, items, references, imports };
+  return composeModel({ root, modules, items, references, imports });
 }
 
 function indexModules(

@@ -1,5 +1,6 @@
 import path from "node:path";
-import type { Item, Model, ModuleId, Reference } from "../model/types.ts";
+import { itemAt, moduleAt } from "../model/query.ts";
+import type { Model, ModuleId, Reference } from "../model/types.ts";
 import { isTestFile } from "../../test-file.ts";
 import { stronglyConnectedComponents } from "./graph.ts";
 import type { Diagnostic, LintOptions } from "./types.ts";
@@ -46,9 +47,9 @@ export function tangle(model: Model, options: LintOptions): Diagnostic[] {
   for (const item of model.items) adjacency.set(item.id, new Set());
   for (const ref of model.references) {
     if (ref.holder === null) continue;
-    const target = itemById(model, ref.item);
+    const target = itemAt(model, ref.item);
     if (!target) continue;
-    const holder = itemById(model, ref.holder);
+    const holder = itemAt(model, ref.holder);
     if (!holder) continue;
     if (target.owner === ref.from && holder.owner === ref.from) continue;
     const neighbours = adjacency.get(ref.holder);
@@ -64,12 +65,12 @@ export function tangle(model: Model, options: LintOptions): Diagnostic[] {
     if (component.length <= options.heldInMind) continue;
     const owners = new Set<number>();
     for (const id of component) {
-      const item = itemById(model, id);
+      const item = itemAt(model, id);
       if (item) owners.add(item.owner);
     }
     if (owners.size < 2) continue;
     const head = firstNumber(component);
-    const first = itemById(model, head);
+    const first = itemAt(model, head);
     if (first === undefined || isExcluded(first.file, options)) continue;
     out.push({
       code: "tangle",
@@ -86,7 +87,7 @@ export function tangle(model: Model, options: LintOptions): Diagnostic[] {
 export function fieldLeak(model: Model, options: LintOptions): Diagnostic[] {
   const byField = new Map<number, Reference[]>();
   for (const ref of model.references) {
-    const item = itemById(model, ref.item);
+    const item = itemAt(model, ref.item);
     if (item === undefined || item.kind !== "field") continue;
     if (item.owner === ref.from) continue;
     const existing = byField.get(item.id) ?? [];
@@ -96,7 +97,7 @@ export function fieldLeak(model: Model, options: LintOptions): Diagnostic[] {
 
   const out: Diagnostic[] = [];
   for (const [id, refs] of byField) {
-    const item = itemById(model, id);
+    const item = itemAt(model, id);
     if (item === undefined || isExcluded(item.file, options)) continue;
     const places = refs
       .map((r) => `${relative(model, r.file)}:${r.line}`)
@@ -123,7 +124,7 @@ export function shallowModule(
 ): Diagnostic[] {
   const learned = new Map<string, Set<number>>();
   for (const ref of model.references) {
-    const item = itemById(model, ref.item);
+    const item = itemAt(model, ref.item);
     if (item === undefined || item.exported === false) continue;
     if (item.owner === ref.from) continue;
     const key = `${ref.from}:${item.owner}`;
@@ -223,10 +224,6 @@ export function firstString(values: readonly string[]): string {
   throw new Error("missing string");
 }
 
-function itemById(model: Model, id: number): Item | undefined {
-  return model.items.find((i) => i.id === id);
-}
-
 function asLists(
   adjacency: ReadonlyMap<number, ReadonlySet<number>>,
 ): Map<number, number[]> {
@@ -234,7 +231,7 @@ function asLists(
 }
 
 function modulePath(model: Model, id: ModuleId): string {
-  return model.modules.find((m) => m.id === id)?.path ?? model.root;
+  return moduleAt(model, id)?.path ?? model.root;
 }
 
 function relative(model: Model, file: string): string {
