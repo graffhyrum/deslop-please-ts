@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import { firstNumber, firstString } from "./lint/checks.ts";
 import { formatDiagnostics, runLints } from "./lint/run.ts";
 import { CHECKS, DEFAULT_OPTIONS, type Check } from "./lint/types.ts";
+import { composeModel } from "./model/query.ts";
 import type {
   ImportEdge,
   Item,
@@ -12,15 +13,17 @@ import type {
 
 const ROOT = "/proj";
 
-function makeModel(overrides: Partial<Model> = {}): Model {
-  return {
+function makeModel(
+  overrides: Partial<Parameters<typeof composeModel>[0]> = {},
+): Model {
+  return composeModel({
     root: ROOT,
     modules: [],
     items: [],
     references: [],
     imports: [],
     ...overrides,
-  };
+  });
 }
 
 function moduleAt(id: number, name: string, lines = 1): ModuleInfo {

@@ -50,4 +50,6 @@ export type Model = {
   readonly items: readonly Item[];
   readonly references: readonly Reference[];
   readonly imports: readonly ImportEdge[];
+  readonly moduleById: ReadonlyMap<ModuleId, ModuleInfo>;
+  readonly itemById: ReadonlyMap<ItemId, Item>;
 };
