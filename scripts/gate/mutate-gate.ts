@@ -21,7 +21,7 @@ const GROUPS: readonly Group[] = [
       "src/lint/run.ts",
       "src/lint/types.ts",
     ],
-    testCommand: "bun test --bail src/lint.test.ts",
+    testCommand: "bun test --bail src/lint/",
   },
   {
     label: "model",
