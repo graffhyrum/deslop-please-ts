@@ -69,9 +69,11 @@ test("tangle ignores an excluded file", () => {
 
 test("tangle leaves a small group clean", () => {
   const items = Array.from({ length: 3 }, (_, i) => lintFunctionItem(i, i % 2));
-  const references = items.map((it, i) =>
-    lintRef(it.owner, it.id, items[(i + 1) % items.length]?.id ?? 0),
-  );
+  const references = items.map((it, i) => {
+    const next = items[(i + 1) % items.length];
+    if (!next) throw new Error("cycle item missing");
+    return lintRef(2, it.id, next.id);
+  });
   const model = makeLintTestModel({ items, references });
   expect(lintCodes(model)).not.toContain("tangle");
 });
